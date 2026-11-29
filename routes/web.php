@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\AdminTeacherController;
 use App\Http\Controllers\ParentProfileController;
 use App\Http\Controllers\TeacherProfileController;
 use App\Models\User;
@@ -121,10 +122,18 @@ Route::middleware(['web'])->group(function () {
         })->name('admin.dashboard');
         Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users');
         Route::patch('/admin/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('admin.users.role');
+        Route::patch('/admin/users/{user}/ban', [AdminUserController::class, 'ban'])->name('admin.users.ban');
+        Route::patch('/admin/users/{user}/unban', [AdminUserController::class, 'unban'])->name('admin.users.unban');
         Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
         Route::get('/admin/teacher_verification', function () { return view('admin.teacher_verification'); })->name('admin.teacher_verification');
         Route::get('/admin/payment-verification-list', function () { return view('admin.payment_verification_list'); })->name('admin.payment.verification.list');
-        Route::get('/admin/teacher_list', function () { return view('admin.teacher_list'); })->name('admin.teacher_list');
+        Route::get('/admin/teacher_list', [AdminTeacherController::class, 'index'])->name('admin.teacher_list');
+        Route::get('/admin/teachers/{profile}', [AdminTeacherController::class, 'show'])->name('admin.teachers.show');
+        Route::get('/admin/teachers/{profile}/documents/{document}', [AdminTeacherController::class, 'downloadDocument'])
+            ->where('document', 'nrc(?:-[0-9]+)?|degree(?:-[0-9]+)?|other-[0-9]+|certificate-[0-9]+')
+            ->name('admin.teachers.documents.download');
+        Route::patch('/admin/teachers/{profile}/approve', [AdminTeacherController::class, 'approve'])->name('admin.teachers.approve');
+        Route::patch('/admin/teachers/{profile}/reject', [AdminTeacherController::class, 'reject'])->name('admin.teachers.reject');
         Route::get('/admin/teacher_request_list', function () { return view('admin.teacher_request_list'); })->name('admin.teacher_request_list');
         Route::get('/admin/attendance-verification', function () { return view('admin.attendance_verification'); })->name('admin.attendance.verification');
         Route::get('/admin/feedback/list', function () { return view('admin.feedback_list'); })->name('admin.feedback.list');
@@ -210,9 +219,10 @@ Route::middleware(['web'])->group(function () {
                 ->orderBy('subjects.name')
                 ->get();
             $classes = DB::table('classes')
-                ->join('class_groups', 'classes.group_id', '=', 'class_groups.id')
+                ->leftJoin('class_groups', 'classes.group_id', '=', 'class_groups.id')
                 ->select('classes.*', 'class_groups.name as group_name')
                 ->orderBy('class_groups.sort_order')
+                ->orderBy('class_groups.name')
                 ->orderBy('classes.sort_order')
                 ->get();
             $cities = DB::table('cities')->orderBy('name')->get();
@@ -242,8 +252,104 @@ Route::middleware(['web'])->group(function () {
             return view('teacher.dashboard');
         })->name('teacher.dashboard');
         Route::post('/teacher/profile/submit', [TeacherProfileController::class, 'store'])->middleware('verified')->name('teacher.profile.store');
-        Route::get('/teacher/profile/detail', function () { return view('teacher.profile_detail'); })->name('teacher.profile.detail');
-        Route::get('/teacher/profile/edit', function () { return view('teacher.profile_edit'); })->name('teacher.profile.edit');
+        Route::put('/teacher/profile/edit', [TeacherProfileController::class, 'update'])->middleware('verified')->name('teacher.profile.update');
+        Route::post('/teacher/profile/photo', [TeacherProfileController::class, 'updatePhoto'])->middleware('verified')->name('teacher.profile.photo.update');
+        Route::get('/teacher/profile/documents/{document}', [TeacherProfileController::class, 'downloadOwnDocument'])
+            ->where('document', 'nrc(?:-[0-9]+)?|degree(?:-[0-9]+)?|other-[0-9]+|certificate-[0-9]+')
+            ->name('teacher.profile.documents.download');
+        Route::delete('/teacher/profile/documents/{document}', [TeacherProfileController::class, 'deleteOwnDocument'])
+            ->where('document', 'nrc(?:-[0-9]+)?|degree(?:-[0-9]+)?|other-[0-9]+|certificate-[0-9]+')
+            ->name('teacher.profile.documents.delete');
+        Route::get('/teacher/profile/detail', function (Request $request) {
+            $profile = $request->user()?->teacherProfile()->with(['city', 'township'])->first();
+            $subjects = $profile
+                ? DB::table('subjects')->whereIn('id', $profile->preferred_subject_ids ?? [])->pluck('name')
+                : collect();
+            $classes = $profile
+                ? DB::table('classes')
+                    ->whereIn('id', $profile->preferred_class_ids ?? [])
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->pluck('name')
+                : collect();
+            $preferredTownships = $profile
+                ? DB::table('townships')->whereIn('id', $profile->preferred_township_ids ?? [])->pluck('name')
+                : collect();
+            $youtubeId = null;
+            $teachingVideoUrl = $profile?->teaching_video;
+
+            if ($teachingVideoUrl) {
+                $parts = parse_url($teachingVideoUrl);
+                $host = strtolower($parts['host'] ?? '');
+                parse_str($parts['query'] ?? '', $query);
+
+                if (str_contains($host, 'youtu.be')) {
+                    $youtubeId = trim($parts['path'] ?? '', '/');
+                } elseif (str_contains($host, 'youtube.com') || str_contains($host, 'youtube-nocookie.com')) {
+                    if (! empty($query['v'])) {
+                        $youtubeId = $query['v'];
+                    } elseif (preg_match('#/(?:embed|shorts)/([^/?]+)#', $parts['path'] ?? '', $matches)) {
+                        $youtubeId = $matches[1];
+                    }
+                }
+            }
+
+            return view('teacher.profile_detail', compact(
+                'profile',
+                'subjects',
+                'classes',
+                'preferredTownships',
+                'teachingVideoUrl',
+                'youtubeId'
+            ));
+        })->name('teacher.profile.detail');
+        Route::get('/teacher/profile/edit', function (Request $request) {
+            $profile = $request->user()?->teacherProfile()->first();
+            $teachingVideoUrl = $profile?->teaching_video;
+            $youtubeId = null;
+
+            if ($teachingVideoUrl) {
+                $parts = parse_url($teachingVideoUrl);
+                $host = strtolower($parts['host'] ?? '');
+                parse_str($parts['query'] ?? '', $query);
+
+                if (str_contains($host, 'youtu.be')) {
+                    $youtubeId = trim($parts['path'] ?? '', '/');
+                } elseif (str_contains($host, 'youtube.com') || str_contains($host, 'youtube-nocookie.com')) {
+                    if (! empty($query['v'])) {
+                        $youtubeId = $query['v'];
+                    } elseif (preg_match('#/(?:embed|shorts)/([^/?]+)#', $parts['path'] ?? '', $matches)) {
+                        $youtubeId = $matches[1];
+                    }
+                }
+            }
+
+            $subjects = DB::table('subjects')
+                ->join('subject_categories', 'subjects.category_id', '=', 'subject_categories.id')
+                ->select('subjects.*', 'subject_categories.name as category_name')
+                ->orderBy('subject_categories.name')
+                ->orderBy('subjects.name')
+                ->get();
+            $classes = DB::table('classes')
+                ->leftJoin('class_groups', 'classes.group_id', '=', 'class_groups.id')
+                ->select('classes.*', 'class_groups.name as group_name')
+                ->orderBy('class_groups.sort_order')
+                ->orderBy('class_groups.name')
+                ->orderBy('classes.sort_order')
+                ->get();
+            $cities = DB::table('cities')->orderBy('name')->get();
+            $townships = DB::table('townships')->orderBy('name')->get();
+
+            return view('teacher.profile_edit', compact(
+                'profile',
+                'subjects',
+                'classes',
+                'cities',
+                'townships',
+                'teachingVideoUrl',
+                'youtubeId'
+            ));
+        })->name('teacher.profile.edit');
         Route::get('/teacher/parent/requests', function () { return view('teacher.parent_requests'); })->name('teacher.parent.requests');
         Route::get('/teacher/check-in-out', function () { return view('teacher.check_in_out'); })->name('teacher.check.in.out');
         Route::get('/teacher/attendance/tracking', function () { return view('teacher.attendance_tracking'); })->name('teacher.attendance.tracking');

@@ -70,11 +70,42 @@ class UserAccessTest extends \PHPUnit\Framework\TestCase
             {
                 return $this->roleOverride;
             }
+
+            public function hasApprovedTeacherProfile(): bool
+            {
+                return true;
+            }
         };
 
         $this->assertTrue($user->canApplyForRole('teacher'));
         $this->assertTrue($user->canAccessRoleFeature('teacher'));
         $this->assertFalse($user->canAccessRoleFeature('parent'));
+    }
+
+    #[Test]
+    public function verified_teacher_user_with_pending_profile_cannot_access_teacher_role_feature(): void
+    {
+        $user = new class extends User {
+            public string $roleOverride = 'teacher';
+            public bool $verified = true;
+
+            public function hasVerifiedEmail(): bool
+            {
+                return $this->verified;
+            }
+
+            public function getRoleAttribute(): ?string
+            {
+                return $this->roleOverride;
+            }
+
+            public function hasApprovedTeacherProfile(): bool
+            {
+                return false;
+            }
+        };
+
+        $this->assertFalse($user->canAccessRoleFeature('teacher'));
     }
 
     #[Test]

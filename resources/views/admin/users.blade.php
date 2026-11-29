@@ -15,7 +15,7 @@
             <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h1 class="text-3xl font-bold text-gray-900">Manage User Accounts</h1>
-                    <p class="mt-1 text-sm text-gray-600">Review accounts and assign their roles.</p>
+                    <p class="mt-1 text-sm text-gray-600">Assigning the Parent or Teacher role approves that application.</p>
                 </div>
                 <span class="rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-800">{{ $users->count() }} accounts</span>
             </div>
@@ -37,6 +37,7 @@
                             <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Name</th>
                             <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Email</th>
                             <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Verification</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Account Status</th>
                             <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Role</th>
                             <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Action</th>
                         </tr>
@@ -53,6 +54,13 @@
                                         <span class="font-semibold text-yellow-700">Pending</span>
                                     @endif
                                 </td>
+                                <td class="whitespace-nowrap px-6 py-4 text-sm">
+                                    @if ($user->isBanned())
+                                        <span class="font-semibold text-red-700">Banned</span>
+                                    @else
+                                        <span class="font-semibold text-green-700">Active</span>
+                                    @endif
+                                </td>
                                 <td class="px-6 py-4">
                                     <form method="POST" action="{{ route('admin.users.role', $user) }}" class="flex items-center gap-2">
                                         @csrf
@@ -67,18 +75,27 @@
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4 text-right">
                                     @if (!$user->is(auth()->user()))
-                                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete this user account?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Delete</button>
-                                        </form>
+                                        <div class="flex justify-end gap-2">
+                                            <form method="POST" action="{{ $user->isBanned() ? route('admin.users.unban', $user) : route('admin.users.ban', $user) }}" onsubmit="return confirm('{{ $user->isBanned() ? 'Unban this account?' : 'Ban this account?' }}');">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="rounded-lg px-3 py-2 text-sm font-semibold {{ $user->isBanned() ? 'text-green-700 hover:bg-green-50' : 'text-red-600 hover:bg-red-50' }}">
+                                                    {{ $user->isBanned() ? 'Unban' : 'Ban' }}
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete this user account?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Delete</button>
+                                            </form>
+                                        </div>
                                     @else
                                         <span class="text-sm text-gray-400">Current account</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-6 py-8 text-center text-sm text-gray-500">No user accounts found.</td></tr>
+                            <tr><td colspan="6" class="px-6 py-8 text-center text-sm text-gray-500">No user accounts found.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

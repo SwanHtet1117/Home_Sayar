@@ -6,9 +6,116 @@ use App\Models\TeacherProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TeacherProfileController extends Controller
 {
+    public function deleteOwnDocument(Request $request, string $document): RedirectResponse
+    {
+        $profile = $request->user()?->teacherProfile;
+        abort_unless($profile, 404);
+
+        if ($document === 'nrc' || preg_match('/^nrc-(\d+)$/D', $document, $matches) === 1) {
+            $files = array_values($profile->nrc_file ?? []);
+            $index = $document === 'nrc' ? 0 : (int) $matches[1];
+            $path = $files[$index] ?? null;
+            if ($path !== null) {
+                unset($files[$index]);
+                $profile->nrc_file = array_values($files);
+            }
+        } elseif ($document === 'degree' || preg_match('/^degree-(\d+)$/D', $document, $matches) === 1) {
+            $files = array_values($profile->degree_file ?? []);
+            $index = $document === 'degree' ? 0 : (int) $matches[1];
+            $path = $files[$index] ?? null;
+            if ($path !== null) {
+                unset($files[$index]);
+                $profile->degree_file = array_values($files);
+            }
+        } elseif (preg_match('/^other-(\d+)$/D', $document, $matches) === 1) {
+            $files = array_values($profile->other_files ?? []);
+            $index = (int) $matches[1];
+            $path = $files[$index] ?? null;
+            if ($path !== null) {
+                unset($files[$index]);
+                $profile->other_files = array_values($files);
+            }
+        } elseif (preg_match('/^certificate-(\d+)$/D', $document, $matches) === 1) {
+            $files = array_values($profile->other_certificates ?? []);
+            $index = (int) $matches[1];
+            $path = $files[$index] ?? null;
+            if ($path !== null) {
+                unset($files[$index]);
+                $profile->other_certificates = array_values($files);
+            }
+        } else {
+            abort(404);
+        }
+
+        if (is_string($path) && str_starts_with($path, 'teacher-profiles/')) {
+            Storage::disk('public')->delete($path);
+        }
+
+        $profile->save();
+
+        return redirect()->back()->with('success', 'The document was deleted successfully.');
+    }
+
+    public function downloadOwnDocument(Request $request, string $document): StreamedResponse
+    {
+        $profile = $request->user()?->teacherProfile;
+        abort_unless($profile, 404);
+
+        if ($document === 'nrc' || preg_match('/^nrc-(\d+)$/D', $document, $matches) === 1) {
+            $index = $document === 'nrc' ? 0 : (int) $matches[1];
+            $path = array_values($profile->nrc_file ?? [])[$index] ?? null;
+        } elseif ($document === 'degree' || preg_match('/^degree-(\d+)$/D', $document, $matches) === 1) {
+            $index = $document === 'degree' ? 0 : (int) $matches[1];
+            $path = array_values($profile->degree_file ?? [])[$index] ?? null;
+        } elseif (preg_match('/^other-(\d+)$/D', $document, $matches) === 1) {
+            $path = array_values($profile->other_files ?? [])[(int) $matches[1]] ?? null;
+        } elseif (preg_match('/^certificate-(\d+)$/D', $document, $matches) === 1) {
+            $path = array_values($profile->other_certificates ?? [])[(int) $matches[1]] ?? null;
+        } else {
+            abort(404);
+        }
+
+        abort_unless(is_string($path) && str_starts_with($path, 'teacher-profiles/'), 404);
+
+        $storage = Storage::disk('public');
+        abort_unless($storage->exists($path), 404);
+
+        return $storage->download($path);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        return $this->store($request);
+    }
+
+    public function updatePhoto(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'profile_photo' => ['required', 'image', 'max:2048'],
+        ]);
+
+        $profile = $request->user()?->teacherProfile()->first();
+
+        if (! $profile) {
+            return redirect()->back()->withErrors([
+                'profile_photo' => 'Create your teacher profile before uploading a photo.',
+            ]);
+        }
+
+        if ($profile->profile_photo) {
+            Storage::disk('public')->delete($profile->profile_photo);
+        }
+
+        $profile->profile_photo = $request->file('profile_photo')->store('teacher-profiles', 'public');
+        $profile->save();
+
+        return redirect()->back()->with('success', 'Your profile photo was updated successfully.');
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -38,42 +145,44 @@ class TeacherProfileController extends Controller
             'selectedTownships.*' => ['exists:townships,id'],
             'selectedSubjects' => ['nullable', 'array'],
             'selectedSubjects.*' => ['exists:subjects,id'],
+            'other_subjects' => ['nullable', 'string', 'max:2000'],
             'fees' => ['nullable', 'string', 'max:255'],
-            'nrc_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
-            'degree_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'nrc_file' => ['nullable', 'array'],
+            'nrc_file.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'degree_file' => ['nullable', 'array'],
+            'degree_file.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'other_files' => ['nullable', 'array'],
             'other_files.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'other_certificate_files' => ['nullable', 'array'],
+            'other_certificate_files.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
 
         $profile = $request->user()?->teacherProfile()->firstOrNew() ?? new TeacherProfile();
 
-        if ($request->hasFile('nrc_file')) {
-            if ($profile->nrc_file && Storage::disk('public')->exists($profile->nrc_file)) {
-                Storage::disk('public')->delete($profile->nrc_file);
-            }
-            $validated['nrc_file'] = $request->file('nrc_file')->store('teacher-profiles', 'public');
-        } elseif (! array_key_exists('nrc_file', $validated)) {
-            $validated['nrc_file'] = $profile->nrc_file;
+        $nrcFiles = $profile->nrc_file ?? [];
+        foreach ($request->file('nrc_file', []) as $file) {
+            $nrcFiles[] = $file->store('teacher-profiles', 'public');
         }
+        $validated['nrc_file'] = $nrcFiles;
 
-        if ($request->hasFile('degree_file')) {
-            if ($profile->degree_file && Storage::disk('public')->exists($profile->degree_file)) {
-                Storage::disk('public')->delete($profile->degree_file);
-            }
-            $validated['degree_file'] = $request->file('degree_file')->store('teacher-profiles', 'public');
-        } elseif (! array_key_exists('degree_file', $validated)) {
-            $validated['degree_file'] = $profile->degree_file;
+        $degreeFiles = $profile->degree_file ?? [];
+        foreach ($request->file('degree_file', []) as $file) {
+            $degreeFiles[] = $file->store('teacher-profiles', 'public');
         }
+        $validated['degree_file'] = $degreeFiles;
 
-        $otherFiles = [];
+        $otherFiles = $profile->other_files ?? [];
         if ($request->hasFile('other_files')) {
             foreach ($request->file('other_files') as $file) {
                 $otherFiles[] = $file->store('teacher-profiles', 'public');
             }
-            $validated['other_files'] = $otherFiles;
-        } else {
-            $validated['other_files'] = $profile->other_files ?? [];
         }
+
+        $otherCertificates = $profile->other_certificates ?? [];
+        foreach ($request->file('other_certificate_files', []) as $file) {
+            $otherCertificates[] = $file->store('teacher-profiles', 'public');
+        }
+        $validated['other_files'] = $otherFiles;
 
         $profile->fill([
             'user_id' => $request->user()?->id ?? $profile->user_id,
@@ -94,6 +203,7 @@ class TeacherProfileController extends Controller
             'career_level' => $validated['career_level'] ?? null,
             'experience_year' => $validated['experience_year'] ?? null,
             'preferred_subject_ids' => $validated['selectedSubjects'] ?? [],
+            'other_subjects' => $validated['other_subjects'] ?? null,
             'preferred_class_ids' => $validated['selectedClasses'] ?? [],
             'preferred_township_ids' => $validated['selectedTownships'] ?? [],
             'experience' => $validated['experience'] ?? null,
@@ -103,11 +213,16 @@ class TeacherProfileController extends Controller
             'nrc_file' => $validated['nrc_file'] ?? null,
             'degree_file' => $validated['degree_file'] ?? null,
             'other_files' => $validated['other_files'] ?? [],
-            'status' => 'pending',
+            'other_certificates' => $otherCertificates,
+            'status' => $profile->exists ? $profile->status : 'pending',
         ]);
 
         $profile->save();
 
-        return redirect()->back()->with('success', 'Your teacher profile has been submitted successfully.');
+        $message = $request->isMethod('PUT')
+            ? 'Your teacher profile was updated successfully.'
+            : 'Your teacher application was submitted successfully and is waiting for admin approval.';
+
+        return redirect()->back()->with('success', $message);
     }
 }

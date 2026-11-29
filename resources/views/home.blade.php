@@ -77,7 +77,10 @@
                 </p>
                 <div class="mt-6 flex flex-wrap gap-3">
                     <a href="/parent/search/teacher" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">Search Teachers</a>
+                    <!--
                     <a href="/parent/teacher_request" class="rounded-lg border border-green-300 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50">Request Training</a>
+                    -->
+                    <a href="{{ route('parent.profile.create') }}" class="rounded-lg border border-green-300 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50">Apply Now</a>
                 </div>
             </div>
             <!-- Teacher Section -->

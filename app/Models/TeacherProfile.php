@@ -26,6 +26,7 @@ class TeacherProfile extends Model
         'career_level',
         'experience_year',
         'preferred_subject_ids',
+        'other_subjects',
         'preferred_class_ids',
         'preferred_township_ids',
         'experience',
@@ -35,7 +36,9 @@ class TeacherProfile extends Model
         'nrc_file',
         'degree_file',
         'other_files',
+        'other_certificates',
         'status',
+        'profile_photo',
     ];
 
     protected function casts(): array
@@ -47,7 +50,10 @@ class TeacherProfile extends Model
             'preferred_class_ids' => 'array',
             'preferred_township_ids' => 'array',
             'teaching_modes' => 'array',
+            'nrc_file' => 'array',
+            'degree_file' => 'array',
             'other_files' => 'array',
+            'other_certificates' => 'array',
         ];
     }
 

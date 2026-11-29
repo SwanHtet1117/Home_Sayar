@@ -27,6 +27,13 @@ class LoginController extends Controller
         }
 
         $user = User::query()->where('email', $credentials['email'])->firstOrFail();
+
+        if ($user->isBanned()) {
+            return back()
+                ->withErrors(['email' => 'This account has been banned. Please contact an administrator.'])
+                ->onlyInput('email');
+        }
+
         $otpService->issue($user, EmailOtpService::LOGIN);
 
         $request->session()->put([
@@ -37,7 +44,7 @@ class LoginController extends Controller
         return redirect()->route('login.otp');
     }
 
-    public function showOtpForm(Request $request): View|RedirectResponse
+    public function showOtpForm(Request $request, EmailOtpService $otpService): View|RedirectResponse
     {
         $userId = $request->session()->get('auth.login_otp.user_id');
         $user = $userId ? User::query()->find($userId) : null;
@@ -46,7 +53,17 @@ class LoginController extends Controller
             return redirect()->route('login');
         }
 
-        return view('authentication.login_otp', ['email' => $user->email]);
+        if ($user->isBanned()) {
+            $request->session()->forget(['auth.login_otp.user_id', 'auth.login_otp.remember']);
+
+            return redirect()->route('login')
+                ->withErrors(['email' => 'This account has been banned. Please contact an administrator.']);
+        }
+
+        return view('authentication.login_otp', [
+            'email' => $user->email,
+            'expiresAt' => $otpService->expiresAt($user, EmailOtpService::LOGIN)?->toIso8601String(),
+        ]);
     }
 
     public function verifyOtp(Request $request, EmailOtpService $otpService): RedirectResponse
@@ -60,6 +77,13 @@ class LoginController extends Controller
 
         if (! $user) {
             return redirect()->route('login');
+        }
+
+        if ($user->isBanned()) {
+            $request->session()->forget(['auth.login_otp.user_id', 'auth.login_otp.remember']);
+
+            return redirect()->route('login')
+                ->withErrors(['email' => 'This account has been banned. Please contact an administrator.']);
         }
 
         if (! $otpService->verify($user, EmailOtpService::LOGIN, $validated['code'])) {
@@ -85,6 +109,13 @@ class LoginController extends Controller
 
         if (! $user) {
             return redirect()->route('login');
+        }
+
+        if ($user->isBanned()) {
+            $request->session()->forget(['auth.login_otp.user_id', 'auth.login_otp.remember']);
+
+            return redirect()->route('login')
+                ->withErrors(['email' => 'This account has been banned. Please contact an administrator.']);
         }
 
         $otpService->issue($user, EmailOtpService::LOGIN);

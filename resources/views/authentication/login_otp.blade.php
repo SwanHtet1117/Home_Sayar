@@ -25,12 +25,13 @@
                     <p class="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-gray-600">
                         We sent a six-digit sign-in code to <span class="font-semibold text-gray-800">{{ $email }}</span>.
                     </p>
-                    <div class="mt-5 inline-flex items-center rounded-full border border-yellow-200 bg-yellow-50 px-4 py-2 text-sm font-medium text-yellow-800">
-                        <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <div id="otp-expiration" data-expires-at="{{ $expiresAt }}" role="timer" aria-label="Time remaining for sign-in code" aria-live="off" class="mx-auto mt-5 inline-flex items-center gap-2 rounded-xl border border-yellow-400 bg-yellow-50 px-3 py-1.5 text-left shadow-sm transition-colors">
+                        <svg class="h-4 w-4 flex-shrink-0 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
-                        Code expires in 10 minutes
+                        <span id="otp-countdown" class="w-14 rounded-lg bg-yellow-600 px-2 py-0.5 text-center font-mono text-sm font-bold tabular-nums text-white shadow-inner">10:00</span>
                     </div>
+                    <p id="otp-expired-message" class="mx-auto mt-2 hidden max-w-sm text-sm font-medium text-red-700" role="status" aria-live="polite"></p>
                 </div>
 
                 <div class="mt-7 flex items-start rounded-xl border border-green-200 bg-green-50 p-4" role="status">
@@ -91,5 +92,50 @@
         </section>
     </main>
     @include('partials.footer')
+    <script>
+        (() => {
+            const container = document.getElementById('otp-expiration');
+            const countdown = document.getElementById('otp-countdown');
+            const expiredMessage = document.getElementById('otp-expired-message');
+
+            if (!container || !countdown || !expiredMessage) {
+                return;
+            }
+
+            const expiresAt = Date.parse(container.dataset.expiresAt || '');
+            const updateCountdown = () => {
+                const secondsLeft = Number.isFinite(expiresAt)
+                    ? Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000))
+                    : 0;
+                const minutes = Math.floor(secondsLeft / 60);
+                const seconds = secondsLeft % 60;
+
+                countdown.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+                if (secondsLeft <= 60) {
+                    container.classList.remove('border-green-200', 'bg-green-50');
+                    container.classList.add('border-red-200', 'bg-red-50');
+                    countdown.classList.remove('bg-green-600');
+                    countdown.classList.add('bg-red-600');
+                }
+
+                if (secondsLeft === 0) {
+                    expiredMessage.textContent = 'Request a new code to continue.';
+                    expiredMessage.classList.remove('hidden');
+                    return false;
+                }
+
+                return true;
+            };
+
+            if (updateCountdown()) {
+                const interval = window.setInterval(() => {
+                    if (!updateCountdown()) {
+                        window.clearInterval(interval);
+                    }
+                }, 1000);
+            }
+        })();
+    </script>
 </body>
 </html>

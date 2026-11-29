@@ -28,6 +28,7 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Name အမည်</label>
                             <input type="text" name="name" value="{{ old('name') }}" placeholder="အမည်ဖြည့်ပါ" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                            @error('name') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Gender ဆရာ/ဆရာမ</label>
@@ -41,31 +42,38 @@
                                     <span class="ml-2 text-sm text-gray-700 cursor-pointer hover:text-green-600 transition-colors">ဆရာမ (Female)</span>
                                 </label>
                             </div>
+                            @error('gender') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Date of Birth မွေးသက္ကရာဇ်</label>
                             <input type="date" name="dob" value="{{ old('dob') }}" placeholder="" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                            @error('dob') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Nationality နိုင်ငံသား</label>
                             <input type="text" name="nationality" value="{{ old('nationality') }}" placeholder="E.g: Myanmar" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                            @error('nationality') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
                         
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">NRC/Passport No.</label>
                             <input type="text" name="nrc" value="{{ old('nrc') }}" placeholder="7/PaTaNa(N)777777" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                            @error('nrc') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>                    
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Phone ဖုန်းနံပါတ်</label>
                             <input type="tel" name="phone" value="{{ old('phone') }}" placeholder="09-xxxxxxxxx" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                            @error('phone') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>                    
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Email အီးမေးလ်</label>
                             <input type="email" name="email" value="{{ old('email', auth()->user()->email ?? '') }}" readonly class="w-full px-4 py-3 rounded-lg border border-green-300 bg-gray-100 text-gray-700 cursor-not-allowed focus:outline-none shadow-sm">
+                            @error('email') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Social Media Link</label>
                             <input type="url" name="social_media_link" value="{{ old('social_media_link') }}" placeholder="https://www.facebook.com/example" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                            @error('social_media_link') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>                  
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Current Address လက်ရှိနေရပ်လိပ်စာ</label>
@@ -77,6 +85,7 @@
                                         <option value="{{ $city->id }}" {{ old('city') == $city->id ? 'selected' : '' }}>{{ $city->name }}</option>
                                     @endforeach
                                 </select>
+                                @error('city') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                             </div>
                             <div class="my-3">
                                 <label class="block text-sm font-medium text-gray-600 mb-1">Township မြို့နယ်</label>
@@ -86,10 +95,12 @@
                                         <option value="{{ $township->id }}" data-city-id="{{ $township->city_id }}" {{ old('township') == $township->id ? 'selected' : '' }}>{{ $township->name }}</option>
                                     @endforeach
                                 </select>
+                                @error('township') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                             </div>
                             <div class="my-3">
                                 <label class="block text-sm font-medium text-gray-600 mb-1">Detail Address အသေးစိတ်</label>
                                 <input type="text" name="detail_add" value="{{ old('detail_add') }}" placeholder="အမှတ်(၁၁၆)၊ မြရတနာလမ်း၊ ၂၄ ရပ်ကွက်" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                @error('detail_add') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                             </div>
                         </div>
                     </div>
@@ -102,14 +113,17 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Degree အမြင့်ဆုံး ရရှိခဲ့သည့်ဘွဲ့/လက်မှတ်</label>
                             <input type="text" name="degree" value="{{ old('degree') }}" placeholder="Master of English" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                            @error('degree') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Graduated Year ရရှိခဲ့သည့်ခုနှစ်</label>
                             <input type="date" name="graduated_year" value="{{ old('graduated_year') }}" placeholder="" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                            @error('graduated_year') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">University/School တက္ကသိုလ်၊ကျောင်း အမည်</label>
                             <input type="text" name="university_school" value="{{ old('university_school') }}" placeholder="University/School Name" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                            @error('university_school') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>  
                     </div>
                 </div>
@@ -121,25 +135,24 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Career Level</label>
                             <input type="text" name="career_level" value="{{ old('career_level') }}" placeholder="Full Time Teacher" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                            @error('career_level') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Experience Year</label>
                             <input type="text" name="experience_year" value="{{ old('experience_year') }}" placeholder="5 Years" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                            @error('experience_year') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-600 mb-1">Teaching Subjects</label>
-                            <input type="text" name="teaching_subject" value="{{ old('teaching_subject') }}" placeholder="Mathematics" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
-                        </div>                        
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-2">သင်ကြားမှု နည်းလမ်းများ</label>
                             <p class="text-xs text-gray-500 mb-3">* သင်ကြားခဲ့သည့် အတွေ့အကြုံများနှင့် ကျောင်းသားများအား ကူညီနိုင်မည့် နည်းလမ်းများ ဖော်ပြပါ</p>
                             <textarea name="experience" rows="4" placeholder="ဥပမာ - ရူပဗေဒနှင့် သင်္ချာဘာသာရပ်များကို ဆယ်တန်းအဆင့်တွင် ၅ နှစ်တာ သင်ကြားခဲ့ပါသည်။ ကျောင်းသားများအား နားလည်လွယ်ကူစေရန် ဥပမာများနှင့် ရှင်းပြသင်ကြားပေးပါသည်။" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm resize-none">{{ old('experience') }}</textarea>
+                            @error('experience') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div> 
                         <div>
                             <label class="block text-sm font-medium text-gray-600 mb-1">Teaching Video သင်ကြားမှု ဗီဒီယို</label>
                             <p class="text-xs text-gray-500 mb-2">* youtube ပေါ်ရှိသင်ကြားမှု ဗီဒီယိုတစ်ခုကို တင်ပါ (MP4, MOV, AVI - အများဆုံး 50MB)</p>
                             <input type="text" name="teaching_video" value="{{ old('teaching_video') }}" placeholder="https://www.youtube.com/watch?v=example" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
-                            @error('teaching_video') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror                           
+                            @error('teaching_video') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div> 
                     </div>
                 </div>
@@ -159,18 +172,35 @@
                                 <span class="ml-2 text-sm text-gray-700 cursor-pointer hover:text-green-600 transition-colors">အွန်လိုင်း (Online Class)</span>
                             </label>
                         </div>                                 
+                        @error('modes') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        @foreach ($errors->get('modes.*') as $messages)
+                            @foreach ($messages as $message)
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @endforeach
+                        @endforeach
                     </div>
 
                     <div class="p-4">
                         <label class="block text-sm font-semibold text-gray-700 mb-3">သင်ကြားနိုင်သည့် အတန်းများ</label>
                         <div class="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
-                            @foreach ($classes as $class)
-                                <label class="flex items-center p-2 rounded-lg hover:bg-green-50 cursor-pointer transition-colors">
-                                    <input type="checkbox" name="selectedClasses[]" value="{{ $class->id }}" {{ in_array((string) $class->id, (array) old('selectedClasses', []), true) ? 'checked' : '' }} class="h-4 w-4 rounded text-green-600 focus:ring-green-500 border-gray-300">
-                                    <span class="ml-2 text-sm text-gray-700">{{ $class->name }}</span>
-                                </label>
+                            @foreach ($classes->groupBy(fn ($class) => $class->group_name ?: 'Other') as $groupName => $groupClasses)
+                                <div class="col-span-2 md:col-span-3 mt-2 border-b border-green-200 pb-1 text-xs font-semibold text-green-700">
+                                    {{ $groupName }}
+                                </div>
+                                @foreach ($groupClasses as $class)
+                                    <label class="flex items-center p-2 rounded-lg hover:bg-green-50 cursor-pointer transition-colors">
+                                        <input type="checkbox" name="selectedClasses[]" value="{{ $class->id }}" {{ in_array((string) $class->id, (array) old('selectedClasses', []), true) ? 'checked' : '' }} class="h-4 w-4 rounded text-green-600 focus:ring-green-500 border-gray-300">
+                                        <span class="ml-2 text-sm text-gray-700">{{ $class->name }}</span>
+                                    </label>
+                                @endforeach
                             @endforeach
                         </div>
+                        @error('selectedClasses') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        @foreach ($errors->get('selectedClasses.*') as $messages)
+                            @foreach ($messages as $message)
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @endforeach
+                        @endforeach
                     </div>
 
                     <div class="p-4">
@@ -185,6 +215,12 @@
                                 </label>
                             @endforeach
                         </div>
+                        @error('selectedTownships') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        @foreach ($errors->get('selectedTownships.*') as $messages)
+                            @foreach ($messages as $message)
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @endforeach
+                        @endforeach
                     </div>
 
                     <div class="bg-green-50 p-4">
@@ -199,11 +235,23 @@
                                 </label>
                             @endforeach
                         </div>
+                        @error('selectedSubjects') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        @foreach ($errors->get('selectedSubjects.*') as $messages)
+                            @foreach ($messages as $message)
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @endforeach
+                        @endforeach
+                        <div class="mt-4">
+                            <label for="other_subjects" class="block text-sm font-medium text-gray-700 mb-2">အခြားသင်ကြားနိုင်သည့် ဘာသာရပ်များ (Other Subjects)</label>
+                            <input type="text" id="other_subjects" name="other_subjects" value="{{ old('other_subjects') }}" maxlength="2000" placeholder="ဥပမာ - Coding, Robotics" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 shadow-sm">
+                            @error('other_subjects') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
                     </div>
                     <!-- Expected Salary -->
                     <div class="p-4">
                         <label class="block text-sm font-semibold text-gray-700 mb-2">မျှော်မှန်းသင်တန်းကြေး (လစာ / နှုန်းထား)</label>
                         <input type="text" name="fees" value="{{ old('fees') }}" placeholder="ဥပမာ - ၁ လ ၁၅၀,၀၀၀ ကျပ်" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                        @error('fees') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                     </div>
                 </div>
 
@@ -215,22 +263,53 @@
                         <!-- NRC Upload -->
                         <div class="border-2 border-dashed border-green-300 rounded-lg p-4 hover:border-green-500 transition-colors">
                             <label class="block text-sm font-medium text-gray-700 mb-2">NRC ကတ်ပြား (နိုင်ငံသားစီစစ်ကတ်ပြား)</label>
-                            <input type="file" name="nrc_file" accept="image/*,.pdf" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 transition-colors">
-                            <p class="text-xs text-gray-400 mt-1">ဖော်မတ်များ: JPG, PNG, PDF (အများဆုံး 5MB)</p>
+                            <input type="file" name="nrc_file[]" accept="image/*,.pdf" multiple class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 transition-colors">
+                            @error('nrc_file') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                            @foreach ($errors->get('nrc_file.*') as $messages)
+                                @foreach ($messages as $message)
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @endforeach
+                            @endforeach
+                            <p class="text-sm text-green-600 mt-1">Format: JPG, PNG, PDF (အများဆုံး 5MB) NRC ရှေ့(သို့)နောက် ကို Profile ကို Edit လုပ်တဲ့အခါထပ်ထည့်ပေးပါ</p>
                         </div>
 
                         <!-- Degree Upload -->
                         <div class="border-2 border-dashed border-green-300 rounded-lg p-4 hover:border-green-500 transition-colors">
                             <label class="block text-sm font-medium text-gray-700 mb-2">ဘွဲ့လက်မှတ်များ (Degree Certificates)</label>
-                            <input type="file" name="degree_file" accept="image/*,.pdf" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 transition-colors">
-                            <p class="text-xs text-gray-400 mt-1">ဖော်မတ်များ: JPG, PNG, PDF (အများဆုံး 5MB တစ်ခုချင်း)</p>
+                            <input type="file" name="degree_file[]" accept="image/*,.pdf" multiple class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 transition-colors">
+                            @error('degree_file') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                            @foreach ($errors->get('degree_file.*') as $messages)
+                                @foreach ($messages as $message)
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @endforeach
+                            @endforeach
+                            <p class="text-sm text-green-600 mt-1">Format: JPG, PNG, PDF (အများဆုံး 5MB) တစ်ခုထက်ပိုပါက Profile ကို Edit လုပ်တဲ့အခါထပ်ထည့်ပေးပါ</p>
+                        </div>                        
+
+                        <!-- Additional Certificate Uploads -->
+                        <div class="border-2 border-dashed border-green-300 rounded-lg p-4 hover:border-green-500 transition-colors">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">အခြားလက်မှတ်များ (Other Certificates)</label>
+                            <input type="file" name="other_certificate_files[]" accept="image/*,.pdf" multiple class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 transition-colors">
+                            @error('other_certificate_files') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                            @foreach ($errors->get('other_certificate_files.*') as $messages)
+                                @foreach ($messages as $message)
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @endforeach
+                            @endforeach
+                            <p class="text-sm text-green-600 mt-1">Format: JPG, PNG, PDF (အများဆုံး 5MB) တစ်ခုထက်ပိုပါက Profile ကို Edit လုပ်တဲ့အခါထပ်ထည့်ပေးပါ</p>
                         </div>
 
                         <!-- Other Documents Upload -->
                         <div class="border-2 border-dashed border-green-300 rounded-lg p-4 hover:border-green-500 transition-colors">
-                            <label class="block text-sm font-medium text-gray-700 mb-2">အခြားသက်သေခံစာရွက်များ (Other Documents)</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">အခြားစာရွက်စာတမ်းများ (Other Documents)</label>
                             <input type="file" name="other_files[]" accept="image/*,.pdf" multiple class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 transition-colors">
-                            <p class="text-xs text-gray-400 mt-1">ဥပမာ - သင်တန်းလက်မှတ်များ၊ အတွေ့အကြုံလက်မှတ်များ (ဖော်မတ်များ: JPG, PNG, PDF)</p>
+                            @error('other_files') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                            @foreach ($errors->get('other_files.*') as $messages)
+                                @foreach ($messages as $message)
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @endforeach
+                            @endforeach
+                            <p class="text-sm text-green-600 mt-1">Format: PDF (အများဆုံး 5MB)။ တစ်ခုထက်ပိုပါက Profile ကို Edit လုပ်တဲ့အခါထပ်ထည့်ပေးပါ</p>
                         </div>
                     </div>
                 </div>

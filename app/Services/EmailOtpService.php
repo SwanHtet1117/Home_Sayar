@@ -34,6 +34,16 @@ class EmailOtpService
         $user->notify(new EmailOtpNotification($code, $purpose));
     }
 
+    public function expiresAt(User $user, string $purpose): ?Carbon
+    {
+        $expiresAt = DB::table('email_otps')
+            ->where('user_id', $user->getKey())
+            ->where('purpose', $purpose)
+            ->value('expires_at');
+
+        return $expiresAt === null ? null : Carbon::parse($expiresAt);
+    }
+
     public function verify(User $user, string $purpose, string $code): bool
     {
         return DB::transaction(function () use ($user, $purpose, $code): bool {

@@ -66,6 +66,29 @@ class LoginTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_login_otp_form_shows_a_countdown_to_the_code_expiration(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create([
+            'email' => 'user@example.com',
+            'password' => 'password',
+        ]);
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('login.otp'));
+
+        $this->get(route('login.otp'))
+            ->assertOk()
+            ->assertSee('id="otp-expiration"', false)
+            ->assertSee('data-expires-at="', false)
+            ->assertSee('id="otp-countdown"', false)
+            ->assertSee('id="otp-expired-message"', false)
+            ->assertDontSee('expires in')
+            ->assertDontSee('One-time code');
+    }
+
     public function test_login_rejects_invalid_credentials(): void
     {
         User::factory()->create([
@@ -80,6 +103,37 @@ class LoginTest extends TestCase
 
         $response->assertRedirect('/login');
         $response->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_banned_user_cannot_start_login_otp(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create([
+            'email' => 'banned@example.com',
+            'password' => 'password',
+            'banned_at' => now(),
+        ]);
+
+        $response = $this->from('/login')->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+        Notification::assertNothingSent();
+    }
+
+    public function test_banned_user_is_logged_out_on_the_next_request(): void
+    {
+        $user = User::factory()->create(['banned_at' => now()]);
+
+        $response = $this->actingAs($user)->get(route('home'));
+
+        $response->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
         $this->assertGuest();
     }
 

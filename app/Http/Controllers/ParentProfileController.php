@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\ParentProfile;
-use App\Models\UserRole;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,10 +69,9 @@ class ParentProfileController extends Controller
 
         $user->name = $validated['name'];
         $user->email = $validated['email'];
-        $user->userRole()->associate(UserRole::where('role', 'parent')->firstOrFail());
         $user->save();
 
-        return redirect()->route('parent.dashboard')->with('success', 'Your parent profile has been created successfully.');
+        return redirect()->route('parent.profile.create')->with('success', 'Your parent application has been submitted successfully and is waiting for admin approval.');
     }
 
     public function update(Request $request): RedirectResponse

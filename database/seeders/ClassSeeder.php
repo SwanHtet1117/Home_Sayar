@@ -15,6 +15,8 @@ class ClassSeeder extends Seeder
             ['slug' => 'primary', 'name' => 'Primary School', 'sort_order' => 1],
             ['slug' => 'middle_school', 'name' => 'Middle School', 'sort_order' => 2],
             ['slug' => 'high_school', 'name' => 'High School', 'sort_order' => 3],
+            ['slug' => 'diploma', 'name' => 'Diploma', 'sort_order' => 4],
+            ['slug' => 'bachelor', 'name' => 'Bachelor', 'sort_order' => 5],
         ];
 
         DB::table('class_groups')->upsert(
@@ -38,6 +40,9 @@ class ClassSeeder extends Seeder
             ['slug' => 'grade10', 'name' => 'Grade 10', 'group' => 'high_school', 'sort_order' => 10],
             ['slug' => 'grade11', 'name' => 'Grade 11', 'group' => 'high_school', 'sort_order' => 11],
             ['slug' => 'grade12', 'name' => 'Grade 12 (Matriculation)', 'group' => 'high_school', 'sort_order' => 12],
+            ['slug' => 'ged', 'name' => 'GED', 'group' => 'high_school', 'sort_order' => 13],
+            ['slug' => 'igcse', 'name' => 'IGCSE', 'group' => 'high_school', 'sort_order' => 14],
+            ['slug' => 'other', 'name' => 'Other', 'group' => 'bachelor', 'sort_order' => 15],
         ];
 
         $classes = array_map(function (array $class) use ($groupIds, $now): array {

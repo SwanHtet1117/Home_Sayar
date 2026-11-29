@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Notifications\Notifiable; // new insert for UUID support
 use App\Models\UserRole;
 
-#[Fillable(['name', 'email', 'password', 'user_role_id'])]
+#[Fillable(['name', 'email', 'password', 'user_role_id', 'banned_at'])]
 #[Hidden(['password', 'remember_token'])]
 
 class User extends Authenticatable implements MustVerifyEmail
@@ -55,7 +55,23 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function canAccessRoleFeature(string $role): bool
     {
-        return $this->hasVerifiedEmail() && $this->role === $role;
+        if (! $this->hasVerifiedEmail() || $this->role !== $role) {
+            return false;
+        }
+
+        return $role !== 'teacher' || $this->hasApprovedTeacherProfile();
+    }
+
+    public function hasApprovedTeacherProfile(): bool
+    {
+        return $this->teacherProfile()
+            ->where('status', 'approved')
+            ->exists();
+    }
+
+    public function isBanned(): bool
+    {
+        return $this->banned_at !== null;
     }
 
     /**
@@ -67,6 +83,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'banned_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

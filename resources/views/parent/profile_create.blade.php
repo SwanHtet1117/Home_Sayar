@@ -24,7 +24,7 @@
                     <h3 class="text-xl font-bold text-white">ပရိုဖိုင်း အချက်အလက်များ ဖြည့်ပါ</h3>
                 </div>
                 <div class="p-6">
-                    <form method="POST" action="{{ route('parent.profile.store') }}" class="space-y-6">
+                    <form method="POST" action="{{ route('parent.profile.store') }}" class="space-y-6" novalidate>
                         @csrf
                         <!-- Personal Information -->
                         <div class="bg-gray-50 rounded-xl p-4">
@@ -34,18 +34,22 @@
                                 <div>
                                     <label class="block text-sm font-medium text-gray-600 mb-1">Name အမည်</label>
                                     <input name="name" type="text" value="{{ old('name', auth()->user()->name ?? '') }}" placeholder="အမည်ဖြည့်ပါ" required class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                    @error('name') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-600 mb-1">Phone ဖုန်းနံပါတ်</label>
                                     <input name="phone" type="tel" value="{{ old('phone') }}" placeholder="09-xxxxxxxxx" required class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                    @error('phone') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-600 mb-1">အီးမေးလ်</label>
                                     <input name="email" type="email" value="{{ old('email', auth()->user()->email ?? '') }}" readonly class="w-full bg-gray-100 px-4 py-3 rounded-lg border border-green-300 text-gray-700 focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 shadow-sm">
+                                    @error('email') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-600 mb-1">Address နေရပ်လိပ်စာ</label>
                                     <textarea name="address" rows="2" placeholder="နေရပ်လိပ်စာဖြည့်ပါ" required class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm resize-none">{{ old('address') }}</textarea>
+                                    @error('address') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>
                             </div>
                         </div>
@@ -63,6 +67,7 @@
                                             <option value="{{ $city->name }}" data-city-id="{{ $city->id }}" {{ old('region') == $city->name ? 'selected' : '' }}>{{ $city->name }}</option>
                                         @endforeach
                                     </select>
+                                    @error('region') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-600 mb-1">Towhship မြို့နယ်</label>
@@ -72,15 +77,18 @@
                                             <option value="{{ $township->name }}" data-city-id="{{ $township->city_id }}" {{ old('township') == $township->name ? 'selected' : '' }}>{{ $township->name }}</option>
                                         @endforeach
                                     </select>
+                                    @error('township') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
                                         <label class="block text-sm font-medium text-gray-600 mb-1">Latitude (လတ္တီတွဒ်)</label>
                                         <input name="latitude" type="text" id="latitude" value="{{ old('latitude') }}" placeholder="Click Get Location to auto-fill" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                        @error('latitude') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                     </div>
                                     <div>
                                         <label class="block text-sm font-medium text-gray-600 mb-1">Longitude (လောင်ဂျီတွဒ်)</label>
                                         <input name="longitude" type="text" id="longitude" value="{{ old('longitude') }}" placeholder="Click Get Location to auto-fill" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                        @error('longitude') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                     </div>
                                 </div>
                                 <div>
@@ -91,6 +99,7 @@
                                             Use Current Location
                                         </button>
                                     </div>
+                                    @error('google_map_location') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-600 mb-1">Pick Your Location on Map</label>
@@ -126,6 +135,7 @@
                             </label>
                         </div>
                         <p id="termsError" class="hidden text-sm text-red-600">Please accept the Terms and Conditions before continuing.</p>
+                        @error('terms_agreed') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
 
                         <!-- Submit Button -->
                         <div class="flex justify-end space-x-4">
@@ -216,7 +226,6 @@
 
             if (!termsCheckbox.checked) {
                 termsError.classList.remove('hidden');
-                isValid = false;
             }
 
             return isValid;

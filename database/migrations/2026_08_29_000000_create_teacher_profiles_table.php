@@ -38,8 +38,8 @@ return new class extends Migration
             $table->string('teaching_video')->nullable();
             $table->json('teaching_modes')->nullable();
             $table->string('fees')->nullable();
-            $table->string('nrc_file')->nullable();
-            $table->string('degree_file')->nullable();
+            $table->json('nrc_file')->nullable();
+            $table->json('degree_file')->nullable();
             $table->json('other_files')->nullable();
             $table->string('status')->default('pending');
             $table->timestamps();

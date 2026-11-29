@@ -64,7 +64,7 @@
                         </svg>
                     </button>
                     <div class="fixed z-50 mt-1 hidden w-56 rounded-2xl border border-green-200 bg-white p-1 shadow-xl group-hover:block group-focus-within:block">
-                        @if(auth()->user()->role === 'teacher')
+                        @if(auth()->user()->canAccessRoleFeature('teacher'))
                             <a href="{{ route('teacher.dashboard') }}" class="flex items-center rounded-lg px-2 py-2 text-sm transition hover:bg-green-50 hover:text-green-700">
                                 <svg class="mr-2 h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"></path>
@@ -77,7 +77,7 @@
                                 </svg>
                                 Profile
                             </a>
-                        @elseif(auth()->user()->role === 'parent')
+                        @elseif(auth()->user()->canAccessRoleFeature('parent'))
                             <a href="{{ route('parent.dashboard') }}" class="flex items-center rounded-lg px-2 py-2 text-sm transition hover:bg-green-50 hover:text-green-700">
                                 <svg class="mr-2 h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"></path>

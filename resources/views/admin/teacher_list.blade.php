@@ -3,215 +3,177 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HomeSayar|Teacher List</title>
+    <title>HomeSayar | Manage Teachers</title>
     <link rel="icon" type="image/png" href="{{ asset('images/home_sayar_logo.png') }}">
     <link rel="shortcut icon" type="image/png" href="{{ asset('images/home_sayar_logo.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 </head>
-<body>
+<body class="bg-gray-50">
     @include('partials.navigation')
-    <div class="p-6 bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 min-h-screen">
-        <div class="max-w-7xl mx-auto">
-            <div class="flex items-center mb-6">
-                <svg class="w-8 h-8 mr-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                </svg>
-                <h2 class="text-2xl font-bold text-gray-800">Teacher List (ရန်ကုန်တိုင်း)</h2>
+
+    <main class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 px-4 py-8 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-7xl">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">Manage Teachers</h1>
+                    <p class="mt-1 text-sm text-gray-600">Review teacher applications and manage teacher accounts.</p>
+                </div>
+                <span class="rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-800">
+                    {{ $profiles->total() }} teacher profiles
+                </span>
             </div>
 
-            <!-- Search Bar -->
-            <div class="bg-white p-4 rounded-2xl shadow-md border border-gray-100 mb-6">
-                <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
-                    <div class="md:col-span-1 flex items-center">
-                        <svg class="w-5 h-5 mr-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                        </svg>
-                        <input type="text" placeholder="ဆရာအမည် သို့မဟုတ် ဖုန်းနံပါတ်..." class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
-                    </div>
+            @if (session('success'))
+                <div class="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800" role="status">
+                    {{ session('success') }}
+                </div>
+            @endif
+            @if ($errors->has('user'))
+                <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+                    {{ $errors->first('user') }}
+                </div>
+            @endif
+
+            <form method="GET" action="{{ route('admin.teacher_list') }}" class="mb-6 rounded-2xl border border-green-100 bg-white p-5 shadow-md">
+                <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <select class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200 hover:border-green-400 shadow-sm">
-                            <option value="">ဘာသာရပ်အားလုံး</option>
-                            <option value="physics">ရူပဗေဒ (Physics)</option>
-                            <option value="mathematics">သင်္ချာ (Mathematics)</option>
-                            <option value="english">အင်္ဂလိပ်စာ (English)</option>
-                            <option value="chemistry">ဓာတုဗေဒ (Chemistry)</option>
-                            <option value="biology">ဇီဝဗေဒ (Biology)</option>
+                        <h2 class="text-base font-semibold text-gray-900">Find teacher profiles</h2>
+                        <p class="mt-1 text-sm text-gray-500">Search by contact details or filter by application status.</p>
+                    </div>
+                    @if (request()->filled('search') || request()->filled('status'))
+                        <a href="{{ route('admin.teacher_list') }}" class="text-sm font-semibold text-green-700 transition hover:text-green-900">
+                            Clear filters
+                        </a>
+                    @endif
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
+                    <div class="md:col-span-7">
+                        <label for="teacher-search" class="mb-1.5 block text-sm font-medium text-gray-700">Search</label>
+                        <div class="flex items-center rounded-xl border border-gray-300 bg-gray-50 transition focus-within:border-green-500">
+                            <svg class="ml-3 h-5 w-5 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.2-5.2m1.7-5.3a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <input
+                                id="teacher-search"
+                                name="search"
+                                type="search"
+                                value="{{ request('search') }}"
+                                maxlength="100"
+                                placeholder="Name, email, or phone number"
+                                class="min-w-0 flex-1 rounded-xl border-0 bg-transparent py-3 pl-3 pr-4 text-sm text-gray-900 focus:outline-none focus:ring-0"
+                            >
+                        </div>
+                    </div>
+                    <div class="md:col-span-3">
+                        <label for="teacher-status" class="mb-1.5 block text-sm font-medium text-gray-700">Status</label>
+                        <select id="teacher-status" name="status" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 transition focus:border-green-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-green-200">
+                            <option value="">All statuses</option>
+                            <option value="pending" @selected(request('status') === 'pending')>Pending application</option>
+                            <option value="approved" @selected(request('status') === 'approved')>Approved</option>
+                            <option value="rejected" @selected(request('status') === 'rejected')>Rejected</option>
+                            <option value="banned" @selected(request('status') === 'banned')>Banned account</option>
                         </select>
                     </div>
-                    <div>
-                        <select class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200 hover:border-green-400 shadow-sm">
-                            <option value="">မြို့နယ်အားလုံး</option>
-                            <option value="kamaryut">ကမာရွတ်</option>
-                            <option value="hlaing">လှိုင်</option>
-                            <option value="bahan">ဗဟန်း</option>
-                            <option value="yankin">ရန်ကင်း</option>
-                            <option value="mayangone">မရမ်းကုန်း</option>
-                            <option value="thingangyun">သင်္ဃန်းကျွန်း</option>
-                        </select>
-                    </div>
-                    <div>
-                        <select class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200 hover:border-green-400 shadow-sm">
-                            <option value="">သင်ကြားမှုပုံစံ အားလုံး</option>
-                            <option value="onsite">အိမ်တိုင်ရာရောက် (On-site)</option>
-                            <option value="online">Online Class</option>
-                            <option value="both">နှစ်မျိုးလုံး</option>
-                        </select>
-                    </div>
-                    <div>
-                        <select class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200 hover:border-green-400 shadow-sm">
-                            <option value="">အခြေအနေ အားလုံး</option>
-                            <option value="verified">Verified</option>
-                            <option value="pending">Pending</option>
-                            <option value="banned">Banned</option>
-                        </select>
-                    </div>
-                    <div>
-                        <button class="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                            ရှာဖွေရန်
+                    <div class="md:col-span-2">
+                        <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.2-5.2m1.7-5.3a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            Search
                         </button>
                     </div>
                 </div>
-            </div>
+            </form>
 
-            <div class="bg-white shadow-lg rounded-2xl overflow-hidden border border-gray-100">
+            <div class="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-lg">
                 <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gradient-to-r from-gray-50 to-gray-100">
+                    <thead class="bg-gray-50">
                         <tr>
-                            <th class="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">ဆရာအမည်</th>
-                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">ဘာသာရပ် / မြို့နယ်</th>
-                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">သင်ကြားမှုပုံစံ</th>
-                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">အခြေအနေ</th>
-                            <th class="px-6 py-4 text-cemter text-xs font-semibold text-gray-700 uppercase tracking-wider">လုပ်ဆောင်ချက်</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Teacher</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Contact</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Location</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Subjects</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Teaching modes</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Application</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Account</th>
+                            <th class="px-5 py-4 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        <tr class="hover:bg-green-50 transition-colors duration-200">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <div class="h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-lg shadow-sm">
-                                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                        </svg>
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse ($profiles as $profile)
+                            <tr class="align-top hover:bg-green-50">
+                                <td class="px-5 py-4">
+                                    <div class="font-semibold text-gray-900">{{ $profile->name }}</div>
+                                    <div class="mt-1 text-sm text-gray-500">{{ $profile->email ?: 'No email provided' }}</div>
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4 text-sm text-gray-700">
+                                    {{ $profile->phone ?: '—' }}
+                                </td>
+                                <td class="px-5 py-4 text-sm text-gray-700">
+                                    {{ collect([$profile->township?->name, $profile->city?->name])->filter()->join(', ') ?: '—' }}
+                                </td>
+                                <td class="px-5 py-4 text-sm text-gray-700">
+                                    @php($subjectNames = collect($profile->preferred_subject_ids ?? [])->map(fn ($id) => $subjects->get($id))->filter())
+                                    {{ $subjectNames->isNotEmpty() ? $subjectNames->join(', ') : '—' }}
+                                </td>
+                                <td class="px-5 py-4 text-sm text-gray-700">
+                                    {{ collect($profile->teaching_modes ?? [])->map(fn ($mode) => ucfirst($mode))->join(', ') ?: '—' }}
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4">
+                                    <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $profile->status === 'approved' ? 'bg-green-100 text-green-800' : ($profile->status === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
+                                        {{ ucfirst($profile->status ?? 'pending') }}
+                                    </span>
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4">
+                                    @if ($profile->user?->isBanned())
+                                        <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800">Banned</span>
+                                    @elseif ($profile->user)
+                                        <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">Active</span>
+                                    @else
+                                        <span class="text-sm text-gray-500">No account</span>
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4 text-right">
+                                    <div class="flex justify-end gap-2">
+                                        <a href="{{ route('admin.teachers.show', $profile) }}" class="inline-flex items-center rounded-lg border border-green-400 bg-white px-3 py-2 text-sm font-semibold text-green-700 transition duration-150 ease-in-out hover:-translate-y-0.5 hover:border-green-400 hover:bg-green-600 hover:text-white hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-offset-1">
+                                            View
+                                        </a>
+                                        @if ($profile->user && ! $profile->user->is(auth()->user()))
+                                            <form method="POST" action="{{ $profile->user->isBanned() ? route('admin.users.unban', $profile->user) : route('admin.users.ban', $profile->user) }}" onsubmit="return confirm('{{ $profile->user->isBanned() ? 'Unban this account?' : 'Ban this account?' }}');">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="inline-flex items-center rounded-lg border border-yellow-400 px-3 py-2 text-sm font-semibold text-yellow-800 transition duration-150 ease-in-out hover:-translate-y-0.5 hover:bg-yellow-400 hover:text-black hover:shadow-sm hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-1 {{ $profile->user->isBanned() ? 'border-green-200 bg-white text-green-700 hover:border-green-300 hover:bg-green-50 hover:text-green-800 focus:ring-green-400' : 'border-amber-300 bg-amber-100 text-amber-800 hover:border-amber-400 hover:bg-amber-200 hover:text-amber-900 focus:ring-amber-400' }}">
+                                                    {{ $profile->user->isBanned() ? 'Unban' : 'Ban' }}
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="{{ route('admin.users.destroy', $profile->user) }}" onsubmit="return confirm('Delete this teacher account and profile?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="inline-flex items-center rounded-lg border border-red-400 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition duration-150 ease-in-out hover:-translate-y-0.5 hover:border-red-400 hover:bg-red-600 hover:text-white hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-1">Delete</button>
+                                            </form>
+                                        @endif
                                     </div>
-                                    <div class="ml-4">
-                                        <div class="text-sm font-medium text-gray-900">ဦးမင်းသူ</div>
-                                        <div class="text-sm text-gray-500">09-777777777</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="text-sm text-gray-900">ဆယ်တန်း ရူပဗေဒ (Physics)</div>
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">ကမာရွတ်၊ လှိုင်</span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex space-x-2">
-                                    <span class="px-2 py-1 text-xs font-medium rounded-md bg-green-100 text-green-700">On-site</span>
-                                    <span class="px-2 py-1 text-xs font-medium rounded-md bg-blue-100 text-blue-700">Online</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                                    ✓ Verified
-                                </span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                                <a href="{{ route('teacher.profile.detail', ['id' => 1]) }}" class="inline-flex items-center px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    View
-                                </a>
-                                <button class="inline-flex items-center px-3 py-2 bg-yellow-500 hover:bg-yellow-600 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Ban
-                                </button>
-                                <button class="inline-flex items-center px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Delete
-                                </button>
-                            </td>
-                        </tr>
-                        <tr class="hover:bg-green-50 transition-colors duration-200">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <div class="h-12 w-12 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-bold text-lg shadow-sm">
-                                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                        </svg>
-                                    </div>
-                                    <div class="ml-4">
-                                        <div class="text-sm font-medium text-gray-900">ဒေါ်သီရိမောင်</div>
-                                        <div class="text-sm text-gray-500">09-888888888</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="text-sm text-gray-900">ဆယ်တန်း အင်္ဂလိပ်စာ (English)</div>
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">ရန်ကင်း၊ ဗဟန်း</span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex space-x-2">
-                                    <span class="px-2 py-1 text-xs font-medium rounded-md bg-green-100 text-green-700">On-site</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                                    Pending
-                                </span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                                <a href="{{ route('teacher.profile.detail', ['id' => 2]) }}" class="inline-flex items-center px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    View
-                                </a>
-                                <button class="inline-flex items-center px-3 py-2 bg-yellow-500 hover:bg-yellow-600 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Ban
-                                </button>
-                                <button class="inline-flex items-center px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Delete
-                                </button>
-                            </td>
-                        </tr>
-                        <tr class="hover:bg-green-50 transition-colors duration-200">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <div class="h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-lg shadow-sm">
-                                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                        </svg>
-                                    </div>
-                                    <div class="ml-4">
-                                        <div class="text-sm font-medium text-gray-900">ဦးထွန်းအောင်</div>
-                                        <div class="text-sm text-gray-500">09-999999999</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="text-sm text-gray-900">သင်္ချာ (Mathematics)</div>
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">မရမ်းကုန်း</span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex space-x-2">
-                                    <span class="px-2 py-1 text-xs font-medium rounded-md bg-green-100 text-green-700">On-site</span>
-                                    <span class="px-2 py-1 text-xs font-medium rounded-md bg-blue-100 text-blue-700">Online</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                    X Banned
-                                </span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                                <a href="{{ route('teacher.profile.detail', ['id' => 3]) }}" class="inline-flex items-center px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    View
-                                </a>
-                                <button class="inline-flex items-center px-3 py-2 bg-yellow-500 hover:bg-yellow-600 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Ban
-                                </button>
-                                <button class="inline-flex items-center px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Delete
-                                </button>
-                            </td>
-                        </tr>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="8" class="px-5 py-10 text-center text-sm text-gray-500">
+                                    No teacher profiles match your search.
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
+
+            @if ($profiles->hasPages())
+                <div class="mt-6">
+                    {{ $profiles->links() }}
+                </div>
+            @endif
         </div>
-    </div>
+    </main>
     @include('partials.footer')
 </body>
 </html>
