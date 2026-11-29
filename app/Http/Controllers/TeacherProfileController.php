@@ -118,6 +118,14 @@ class TeacherProfileController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if ($request->isMethod('POST')) {
+            abort_unless(
+                $request->user()->canApplyForTeacherProfile(),
+                403,
+                'Only verified basic accounts and teachers without an approved profile can apply as a teacher.'
+            );
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'gender' => ['nullable', 'in:male,female'],

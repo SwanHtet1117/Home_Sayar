@@ -24,7 +24,7 @@
                     <h3 class="text-xl font-bold text-white">ပရိုဖိုင်း အချက်အလက်များ ဖြည့်ပါ</h3>
                 </div>
                 <div class="p-6">
-                    <form method="POST" action="{{ route('parent.profile.store') }}" class="space-y-6" novalidate>
+                    <form method="POST" action="{{ route('parent.profile.store') }}" class="space-y-6">
                         @csrf
                         <!-- Personal Information -->
                         <div class="bg-gray-50 rounded-xl p-4">
@@ -109,27 +109,9 @@
                             </div>
                         </div>
 
-                        <!-- Account Information -->
-                        <div class="bg-gray-50 rounded-xl p-4">
-                            <label class="block text-sm font-semibold text-gray-700 mb-3">အကောင့် အချက်အလက်များ</label>
-                            
-                            <div class="space-y-4">
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-600 mb-1">Password စကားဝှက်</label>
-                                    <input id="password" type="password" placeholder="စကားဝှက်ဖြည့်ပါ" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
-                                    <p id="passwordError" class="mt-1 hidden text-sm text-red-600">Password does not match the current account password.</p>
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-600 mb-1">Confirm Password စကားဝှက် အတည်ပြုပါ</label>
-                                    <input id="confirmPassword" type="password" placeholder="စကားဝှက်ပြန်ဖြည့်ပါ" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
-                                    <p id="confirmPasswordError" class="mt-1 hidden text-sm text-red-600">Passwords do not match the current account password.</p>
-                                </div>
-                            </div>
-                        </div>
-
                         <!-- Terms and Conditions -->
                         <div class="flex items-start">
-                            <input name="terms_agreed" type="checkbox" id="terms" value="1" class="h-5 w-5 rounded text-green-600 focus:ring-green-500 cursor-pointer mt-0.5">
+                            <input name="terms_agreed" type="checkbox" id="terms" value="1" required class="h-5 w-5 rounded text-green-600 focus:ring-green-500 cursor-pointer mt-0.5">
                             <label for="terms" class="ml-3 text-sm text-gray-700 cursor-pointer">
                                 ကျွန်ုပ်သည် <a href="#" class="text-green-600 hover:text-green-800 underline">အသုံးပြုသူစည်းမျဉ်း</a> နှင့် <a href="#" class="text-green-600 hover:text-green-800 underline">ကိုယ်ရေးကိုယ်တာမူဝါဒ</a> တို့ကို လက်ခံသည်
                             </label>
@@ -182,68 +164,17 @@
         const citySelect = document.getElementById('city');
         const townshipSelect = document.getElementById('township');
         const form = document.querySelector('form');
-        const passwordInput = document.getElementById('password');
-        const confirmPasswordInput = document.getElementById('confirmPassword');
-        const passwordError = document.getElementById('passwordError');
-        const confirmPasswordError = document.getElementById('confirmPasswordError');
         const termsCheckbox = document.getElementById('terms');
         const termsError = document.getElementById('termsError');
 
-        function setFieldError(element, errorElement, message) {
-            if (element) {
-                element.classList.add('border-red-500', 'focus:border-red-500', 'focus:ring-red-500');
-                element.classList.remove('border-green-300');
-            }
-            if (errorElement) {
-                errorElement.textContent = message;
-                errorElement.classList.remove('hidden');
-            }
-        }
-
-        function clearFieldError(element, errorElement) {
-            if (element) {
-                element.classList.remove('border-red-500', 'focus:border-red-500', 'focus:ring-red-500');
-                element.classList.add('border-green-300');
-            }
-            if (errorElement) {
-                errorElement.classList.add('hidden');
-                errorElement.textContent = '';
-            }
-        }
-
-        function validateForm() {
-            let isValid = true;
-
-            clearFieldError(passwordInput, passwordError);
-            clearFieldError(confirmPasswordInput, confirmPasswordError);
-            termsError.classList.add('hidden');
-
-            if (passwordInput.value.trim() && confirmPasswordInput.value.trim() && passwordInput.value !== confirmPasswordInput.value) {
-                setFieldError(passwordInput, passwordError, 'Password does not match the current account password.');
-                setFieldError(confirmPasswordInput, confirmPasswordError, 'Passwords do not match the current account password.');
-                isValid = false;
-            }
-
+        form.addEventListener('submit', function() {
             if (!termsCheckbox.checked) {
                 termsError.classList.remove('hidden');
             }
-
-            return isValid;
-        }
-
-        form.addEventListener('submit', function(event) {
-            if (!validateForm()) {
-                event.preventDefault();
-            }
         });
 
-        [passwordInput, confirmPasswordInput].forEach(function(input) {
-            input.addEventListener('input', function() {
-                if (passwordInput.value && confirmPasswordInput.value && passwordInput.value === confirmPasswordInput.value) {
-                    clearFieldError(passwordInput, passwordError);
-                    clearFieldError(confirmPasswordInput, confirmPasswordError);
-                }
-            });
+        termsCheckbox.addEventListener('invalid', function() {
+            termsError.classList.remove('hidden');
         });
 
         termsCheckbox.addEventListener('change', function() {

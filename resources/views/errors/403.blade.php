@@ -23,19 +23,27 @@
                     </div>
 
                     <div class="space-y-3">
-                        <p class="text-lg font-semibold text-gray-900">This page is for Parent or Teacher accounts only.</p>
-                        <p class="text-sm leading-6 text-gray-600">
-                            Your current account does not have permission to access this section. Please apply the correct role-based account as <span class="font-bold">Teacher</span> or <span class="font-bold">Parent</span>.
-                        </p>
+                        @if (request()->routeIs('parent.profile.create', 'parent.profile.store'))
+                            <p class="text-lg font-semibold text-gray-900">Only verified Basic or Teacher accounts can apply for a parent profile.</p>
+                            <p class="text-sm leading-6 text-gray-600">
+                                Parent accounts cannot submit another parent application. If you believe your account should be eligible, contact support to check its assigned role.
+                            </p>
+                        @elseif (request()->routeIs('teacher.profile.submit', 'teacher.profile.store'))
+                            <p class="text-lg font-semibold text-gray-900">Teacher applications are available to verified Basic and Parent accounts, and Teachers without an approved profile.</p>
+                            <p class="text-sm leading-6 text-gray-600">
+                                An approved Teacher account cannot submit another teacher application.
+                            </p>
+                        @else
+                            <p class="text-lg font-semibold text-gray-900">You do not have permission to access this page.</p>
+                            <p class="text-sm leading-6 text-gray-600">
+                                Your current account does not have permission to access this section.
+                            </p>
+                        @endif
                     </div>
 
                     <div class="flex flex-col items-center justify-center gap-3 pt-3 sm:flex-row">
-                        <a href="{{ route('teacher.profile.submit') }}" class="inline-flex items-center justify-center rounded-lg bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700">
-                            Apply Teacher Account
-                        </a>
-
-                        <a href="{{ route('parent.profile.create') }}" class="inline-flex items-center justify-center rounded-lg bg-gray-100 px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-200">
-                            Apply Parent Account
+                        <a href="{{ route('home') }}" class="inline-flex items-center justify-center rounded-lg bg-gray-100 px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-200">
+                            Return Home
                         </a>
                     </div>
                 </div>

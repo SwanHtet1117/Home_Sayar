@@ -3,72 +3,114 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HomeSayar|Teacher Rating</title>
+    <title>HomeSayar | Rate a Teacher</title>
     <link rel="icon" type="image/png" href="{{ asset('images/home_sayar_logo.png') }}">
     <link rel="shortcut icon" type="image/png" href="{{ asset('images/home_sayar_logo.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 </head>
 <body>
     @include('partials.navigation')
-    <div class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 py-8 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-3xl mx-auto">
-            <div class="flex items-center justify-between mb-6">
-                <div class="flex items-center">
-                    <svg class="w-8 h-8 mr-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118L2.077 10.11c-.783-.57-.38-1.81.588-1.81h4.915a1 1 0 00.95-.69l1.519-4.674z"></path>
-                    </svg>
-                    <div>
-                        <h2 class="text-2xl font-bold text-gray-800">ဆရာကို Rating ပေးရန်</h2>
-                        <p class="text-sm text-gray-500">သင်တန်းပြီးဆုံးပြီးနောက် ဆရာအတွက်အကြံပြုချက်ပေးပါ</p>
-                    </div>
+    <main class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 px-4 py-8 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-3xl">
+            <header class="mb-6 flex items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">ဆရာကို Rating ပေးရန်</h1>
+                    <p class="mt-1 text-sm text-gray-500">ဆရာတစ်ဦးစီအတွက် rating တစ်ခု ပေးနိုင်ပြီး နောက်ပိုင်း ပြင်ဆင်နိုင်ပါသည်။</p>
                 </div>
                 <a href="{{ route('parent.dashboard') }}" class="rounded-lg border border-green-300 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-100">
                     Parent Dashboard
                 </a>
-            </div>
+            </header>
 
-            <div class="bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100">
-                <div class="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-4">
-                    <h3 class="text-xl font-bold text-white">ဆရာ၏ စွမ်းဆောင်မှုကို အကဲဖြတ်ရန်</h3>
+            @if (session('success'))
+                <div class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800" role="status">
+                    {{ session('success') }}
                 </div>
+            @endif
 
-                <div class="p-6 space-y-6">
-                    <div class="bg-gray-50 rounded-xl p-4">
-                        <label class="block text-sm font-semibold text-gray-700 mb-3">ဆရာရွေးပါ</label>
-                        <select class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
-                            <option value="">ဆရာရွေးချယ်ပါ</option>
-                            <option value="teacher1">ဦးမင်းသူ</option>
-                            <option value="teacher2">ဒေါ်သီရိ</option>
-                            <option value="teacher3">ဦးအောင်မင်း</option>
-                        </select>
+            @if ($teachers->isEmpty())
+                <div class="rounded-2xl border border-gray-100 bg-white px-6 py-12 text-center shadow">
+                    <p class="font-semibold text-gray-800">Rating ပေးနိုင်သော အတည်ပြုပြီး ဆရာ မရှိသေးပါ။</p>
+                </div>
+            @else
+                @php
+                    $selectedTeacherId = (string) old('teacher_profile_id', request('teacher_profile_id', $ratings->keys()->first() ?? ''));
+                    $selectedRating = old('rating', $ratings->get((int) $selectedTeacherId)?->rating);
+                    $selectedFeedback = old('feedback', $ratings->get((int) $selectedTeacherId)?->feedback ?? '');
+                @endphp
+                <section class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
+                    <div class="bg-gradient-to-r from-green-600 to-emerald-600 px-6 py-4">
+                        <h2 class="text-xl font-bold text-white">ဆရာ၏ စွမ်းဆောင်မှုကို အကဲဖြတ်ရန်</h2>
                     </div>
-
-                    <div class="bg-gray-50 rounded-xl p-4">
-                        <label class="block text-sm font-semibold text-gray-700 mb-3">Rating</label>
-                        <div class="flex space-x-3 text-3xl text-yellow-400">
-                            <button type="button">★</button>
-                            <button type="button">★</button>
-                            <button type="button">★</button>
-                            <button type="button">☆</button>
-                            <button type="button">☆</button>
+                    <form method="POST" action="{{ route('parent.teacher.rating.store') }}" class="space-y-6 p-6">
+                        @csrf
+                        <div>
+                            <label for="teacher_profile_id" class="mb-2 block text-sm font-semibold text-gray-700">ဆရာရွေးပါ</label>
+                            <select id="teacher_profile_id" name="teacher_profile_id" required class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500">
+                                <option value="">ဆရာရွေးချယ်ပါ</option>
+                                @foreach ($teachers as $teacher)
+                                    @php $existingRating = $ratings->get($teacher->id); @endphp
+                                    <option
+                                        value="{{ $teacher->id }}"
+                                        data-rating="{{ $existingRating?->rating ?? '' }}"
+                                        data-feedback="{{ $existingRating?->feedback ?? '' }}"
+                                        @selected($selectedTeacherId === (string) $teacher->id)
+                                    >{{ $teacher->name }}{{ $existingRating ? ' ('.$existingRating->rating.'/5)' : '' }}</option>
+                                @endforeach
+                            </select>
+                            @error('teacher_profile_id') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
-                        <p class="text-sm text-gray-500 mt-2">၅ ကွက်မှ ၃ ကွက်ရွေးထားသည်</p>
-                    </div>
 
-                    <div class="bg-gray-50 rounded-xl p-4">
-                        <label class="block text-sm font-semibold text-gray-700 mb-3">Feedback</label>
-                        <textarea rows="5" placeholder="ဆရာ၏ သင်ကြားမှု၊ အချိန်စီမံမှု၊ ဂရုစိုက်မှု အကြောင်းရေးပါ" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm resize-none"></textarea>
-                    </div>
+                        <fieldset>
+                            <legend class="mb-2 text-sm font-semibold text-gray-700">Rating (၁ မှ ၅ အထိ)</legend>
+                            <div class="flex flex-wrap gap-3">
+                                @foreach (range(1, 5) as $value)
+                                    <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-4 py-3 hover:border-yellow-400 hover:bg-yellow-50">
+                                        <input type="radio" name="rating" value="{{ $value }}" @checked((string) $selectedRating === (string) $value) required class="h-4 w-4 text-yellow-500 focus:ring-yellow-400">
+                                        <span class="text-lg text-yellow-500" aria-hidden="true">★</span>
+                                        <span class="text-sm font-medium text-gray-700">{{ $value }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('rating') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </fieldset>
 
-                    <div class="flex justify-end">
-                        <button type="submit" class="px-8 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-all duration-200 transform hover:scale-[1.02] shadow-md hover:shadow-lg">
-                            Submit Rating
-                        </button>
-                    </div>
-                </div>
-            </div>
+                        <div>
+                            <label for="feedback" class="mb-2 block text-sm font-semibold text-gray-700">အကြံပြုချက် (ရွေးချယ်နိုင်သည်)</label>
+                            <textarea id="feedback" name="feedback" rows="4" maxlength="2000" placeholder="ဆရာ၏ သင်ကြားမှုအကြောင်း အကြံပြုချက်ရေးပါ" class="w-full resize-y rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500">{{ $selectedFeedback }}</textarea>
+                            @error('feedback') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="rounded-lg bg-green-600 px-8 py-3 font-semibold text-white shadow transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                                Rating သိမ်းဆည်းမည်
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            @endif
         </div>
-    </div>
+    </main>
     @include('partials.footer')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const teacherSelect = document.getElementById('teacher_profile_id');
+            const feedback = document.getElementById('feedback');
+
+            if (!teacherSelect || !feedback) {
+                return;
+            }
+
+            teacherSelect.addEventListener('change', function () {
+                const option = this.selectedOptions[0];
+                const rating = option?.dataset.rating || '';
+
+                document.querySelectorAll('input[name="rating"]').forEach(function (input) {
+                    input.checked = input.value === rating;
+                });
+                feedback.value = option?.dataset.feedback || '';
+            });
+        });
+    </script>
 </body>
 </html>

@@ -10,6 +10,8 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AdminTeacherController;
 use App\Http\Controllers\ParentProfileController;
 use App\Http\Controllers\TeacherProfileController;
+use App\Http\Controllers\TeacherRatingController;
+use App\Models\TeacherProfile;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +34,15 @@ Route::middleware(['web'])->group(function () {
     Route::get('/marketplace', function () { return view('marketplace'); })->name('marketplace');
     Route::get('/jobs', function () { return view('jobs'); })->name('jobs');
     Route::get('/contact-us', function () { return view('contact_us'); })->name('contact.us');
-    Route::get('/parent/search/teacher', function () {
+    Route::get('/parent/search/teacher', function (Request $request) {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'subject' => ['nullable', 'string', 'exists:subjects,slug'],
+            'city' => ['nullable', 'integer', 'exists:cities,id'],
+            'township' => ['nullable', 'integer', 'exists:townships,id'],
+            'mode' => ['nullable', 'in:onsite,online'],
+        ]);
+
         $subjects = DB::table('subjects')
             ->join('subject_categories', 'subjects.category_id', '=', 'subject_categories.id')
             ->select('subjects.*', 'subject_categories.name as category_name')
@@ -42,7 +52,84 @@ Route::middleware(['web'])->group(function () {
         $cities = DB::table('cities')->orderBy('name')->get();
         $townships = DB::table('townships')->orderBy('name')->get();
 
-        return view('parent.search_teacher', compact('subjects', 'cities', 'townships'));
+        $teachersQuery = TeacherProfile::query()
+            ->where('status', 'approved')
+            ->with(['city', 'township']);
+
+        if (! empty($filters['q'])) {
+            $search = $filters['q'];
+            $teachersQuery->where(function ($query) use ($search): void {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('degree', 'like', "%{$search}%")
+                    ->orWhere('university_school', 'like', "%{$search}%")
+                    ->orWhere('other_subjects', 'like', "%{$search}%");
+            });
+        }
+
+        if (! empty($filters['subject'])) {
+            $subjectId = (int) DB::table('subjects')->where('slug', $filters['subject'])->value('id');
+            $teachersQuery->where(function ($query) use ($subjectId): void {
+                $query->whereJsonContains('preferred_subject_ids', (string) $subjectId)
+                    ->orWhereJsonContains('preferred_subject_ids', $subjectId);
+            });
+        }
+
+        if (! empty($filters['city'])) {
+            $cityTownshipIds = DB::table('townships')
+                ->where('city_id', $filters['city'])
+                ->pluck('id');
+
+            $teachersQuery->where(function ($query) use ($filters, $cityTownshipIds): void {
+                $query->where('city_id', $filters['city']);
+                foreach ($cityTownshipIds as $townshipId) {
+                    $query->orWhereJsonContains('preferred_township_ids', (string) $townshipId)
+                        ->orWhereJsonContains('preferred_township_ids', $townshipId);
+                }
+            });
+        }
+
+        if (! empty($filters['township'])) {
+            $townshipId = (int) $filters['township'];
+            $teachersQuery->where(function ($query) use ($townshipId): void {
+                $query->where('township_id', $townshipId)
+                    ->orWhereJsonContains('preferred_township_ids', (string) $townshipId)
+                    ->orWhereJsonContains('preferred_township_ids', $townshipId);
+            });
+        }
+
+        if (! empty($filters['mode'])) {
+            $teachersQuery->whereJsonContains('teaching_modes', $filters['mode']);
+        }
+
+        $teachersQuery->withAvg('ratings', 'rating')
+            ->withCount('ratings');
+        $teachers = $teachersQuery->latest()->paginate(12)->withQueryString();
+        $subjectIds = $teachers->getCollection()
+            ->flatMap(fn (TeacherProfile $teacher) => $teacher->preferred_subject_ids ?? [])
+            ->unique()
+            ->values();
+        $classIds = $teachers->getCollection()
+            ->flatMap(fn (TeacherProfile $teacher) => $teacher->preferred_class_ids ?? [])
+            ->unique()
+            ->values();
+        $townshipIds = $teachers->getCollection()
+            ->flatMap(fn (TeacherProfile $teacher) => $teacher->preferred_township_ids ?? [])
+            ->unique()
+            ->values();
+        $subjectNames = DB::table('subjects')->whereIn('id', $subjectIds)->pluck('name', 'id');
+        $classNames = DB::table('classes')->whereIn('id', $classIds)->pluck('name', 'id');
+        $townshipNames = DB::table('townships')->whereIn('id', $townshipIds)->pluck('name', 'id');
+
+        return view('parent.search_teacher', compact(
+            'subjects',
+            'cities',
+            'townships',
+            'teachers',
+            'filters',
+            'subjectNames',
+            'classNames',
+            'townshipNames'
+        ));
     })->name('parent.search_teacher');
     Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/parent/feedback', function (Request $request) {
@@ -159,9 +246,10 @@ Route::middleware(['web'])->group(function () {
             }
 
             abort_unless(
-                $request->user()->canApplyForRole('parent'),
+                $request->user()->canApplyForRole('parent')
+                    && in_array($request->user()->role, ['basic', 'teacher'], true),
                 403,
-                'Your account must be verified before creating a parent profile.'
+                'Only verified basic or teacher accounts can apply for a parent profile.'
             );
 
             $cities = DB::table('cities')->orderBy('name')->get();
@@ -207,9 +295,9 @@ Route::middleware(['web'])->group(function () {
             }
 
             abort_unless(
-                $request->user()->canApplyForRole('teacher'),
+                $request->user()->canApplyForTeacherProfile(),
                 403,
-                'Your account must be verified before applying as a teacher.'
+                'Only verified basic accounts and teachers without an approved profile can apply as a teacher.'
             );
 
             $subjects = DB::table('subjects')
@@ -231,7 +319,12 @@ Route::middleware(['web'])->group(function () {
             return view('teacher.profile_submit', compact('subjects', 'classes', 'cities', 'townships'));
         })->name('teacher.profile.submit');
         Route::get('/parent/deposit/setup', function () { return view('parent.deposit_setup'); })->name('parent.deposit.setup');
-        Route::get('/parent/teacher/rating', function () { return view('parent.teacher_rating'); })->name('parent.teacher.rating');
+        Route::get('/parent/teacher/rating', [TeacherRatingController::class, 'index'])
+            ->middleware('verified')
+            ->name('parent.teacher.rating');
+        Route::post('/parent/teacher/rating', [TeacherRatingController::class, 'store'])
+            ->middleware('verified')
+            ->name('parent.teacher.rating.store');
         Route::get('/parent/teacher/acceptance/confirm', function () { return view('parent.teacher_acceptance_confirmation'); })->name('parent.teacher.acceptance.confirm');
         Route::get('/parent/attendance/tracking', function () { return view('parent.attendance_tracking'); })->name('parent.attendance.tracking');
         Route::get('/parent/student/performance', function () { return view('parent.student_performance'); })->name('parent.student.performance');

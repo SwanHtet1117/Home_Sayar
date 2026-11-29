@@ -53,6 +53,14 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasVerifiedEmail();
     }
 
+    public function canApplyForTeacherProfile(): bool
+    {
+        return $this->hasVerifiedEmail()
+            && ($this->role === 'basic'
+                || $this->role === 'parent'
+                || ($this->role === 'teacher' && ! $this->hasApprovedTeacherProfile()));
+    }
+
     public function canAccessRoleFeature(string $role): bool
     {
         if (! $this->hasVerifiedEmail() || $this->role !== $role) {

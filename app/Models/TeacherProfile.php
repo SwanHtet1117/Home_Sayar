@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TeacherProfile extends Model
 {
@@ -70,5 +71,10 @@ class TeacherProfile extends Model
     public function township(): BelongsTo
     {
         return $this->belongsTo(Township::class);
+    }
+
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(TeacherRating::class);
     }
 }

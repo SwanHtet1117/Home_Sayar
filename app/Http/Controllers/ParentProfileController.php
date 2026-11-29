@@ -28,7 +28,11 @@ class ParentProfileController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($user->hasVerifiedEmail() && $user->canApplyForRole('parent'), 403);
+        abort_unless(
+            $user->canApplyForRole('parent') && in_array($user->role, ['basic', 'teacher'], true),
+            403,
+            'Only verified basic or teacher accounts can apply for a parent profile.'
+        );
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],

@@ -11,13 +11,47 @@ use Illuminate\View\View;
 
 class AdminUserController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->ensureAdmin();
 
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', 'string', 'exists:user_role,role'],
+            'verification' => ['nullable', 'in:verified,pending'],
+            'status' => ['nullable', 'in:active,banned'],
+        ]);
+
+        $usersQuery = User::with('userRole');
+
+        if (! empty($filters['search'])) {
+            $search = $filters['search'];
+            $usersQuery->where(function ($query) use ($search): void {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        if (! empty($filters['role'])) {
+            $usersQuery->whereHas('userRole', fn ($query) => $query->where('role', $filters['role']));
+        }
+
+        if (($filters['verification'] ?? null) === 'verified') {
+            $usersQuery->whereNotNull('email_verified_at');
+        } elseif (($filters['verification'] ?? null) === 'pending') {
+            $usersQuery->whereNull('email_verified_at');
+        }
+
+        if (($filters['status'] ?? null) === 'active') {
+            $usersQuery->whereNull('banned_at');
+        } elseif (($filters['status'] ?? null) === 'banned') {
+            $usersQuery->whereNotNull('banned_at');
+        }
+
         return view('admin.users', [
-            'users' => User::with('userRole')->latest()->get(),
+            'users' => $usersQuery->latest()->paginate(20)->withQueryString(),
             'roles' => UserRole::orderBy('role')->get(),
+            'filters' => $filters,
         ]);
     }
 
