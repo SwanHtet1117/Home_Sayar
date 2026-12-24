@@ -146,24 +146,7 @@
                                 <p class="text-xs text-gray-500 mt-1">Click anywhere on the map to select your location</p>
                             </div>
                         </div>
-                    </section>
-
-                    <section class="rounded-2xl border border-gray-100 bg-white p-6 shadow-md">
-                        <div class="mb-4">
-                            <h2 class="text-lg font-semibold text-slate-900">အကောင့် အချက်အလက်များ</h2>
-                        </div>
-
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-600 mb-1">စကားဝှက်</label>
-                                <input type="password" placeholder="စကားဝှက်ဖြည့်ပါ" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-600 mb-1">စကားဝှက် အတည်ပြုပါ</label>
-                                <input type="password" placeholder="စကားဝှက်ပြန်ဖြည့်ပါ" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
-                            </div>
-                        </div>
-                    </section>
+                    </section>                    
 
                     <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
                         <button type="button" class="rounded-lg border border-slate-300 bg-slate-50 px-5 py-3 font-semibold text-slate-700 transition hover:bg-slate-100">Cancel</button>
@@ -188,6 +171,19 @@
     @include('partials.footer')
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map,
+        #map .leaflet-pane,
+        #map .leaflet-control,
+        #map .leaflet-top,
+        #map .leaflet-bottom {
+            z-index: 0 !important;
+        }
+
+        #map {
+            position: relative;
+        }
+    </style>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
         document.getElementById('profile_photo').addEventListener('change', function(event) {

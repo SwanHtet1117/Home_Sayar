@@ -54,6 +54,18 @@
             background: linear-gradient(90deg, #0f766e, #5eead4);
         }
 
+        .dashboard-stat-card:nth-child(6)::before {
+            background: linear-gradient(90deg, #2563eb, #93c5fd);
+        }
+
+        .dashboard-stat-card:nth-child(7)::before {
+            background: linear-gradient(90deg, #4f46e5, #c7d2fe);
+        }
+
+        .dashboard-stat-card:nth-child(8)::before {
+            background: linear-gradient(90deg, #e11d48, #fecdd3);
+        }
+
         .dashboard-stat-card:hover {
             transform: translateY(-4px);
             box-shadow: 0 16px 32px rgba(15, 23, 42, 0.1);
@@ -137,7 +149,7 @@
             </div>
 
             <!-- Statistics Cards -->
-            <div class="dashboard-stats mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div class="dashboard-stats mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <!-- Total Teachers -->
                 <div class="dashboard-stat-card bg-white p-4 border border-gray-100">
                     <div class="flex items-center justify-between">
@@ -173,6 +185,42 @@
                     <div class="mt-3 flex items-center text-sm">
                         <span class="text-green-600 font-semibold">+8%</span>
                         <span class="text-gray-500 ml-2">ယခင်လမှ</span>
+                    </div>
+                </div>
+
+                <!-- Total Students -->
+                <div class="dashboard-stat-card bg-white p-4 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">Total Students</p>
+                            <p class="mt-2 text-2xl font-bold text-gray-800">0</p>
+                        </div>
+                        <div class="h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center">
+                            <svg class="h-7 w-7 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0v6m-6-3.5c1.5 1.5 3.5 2.5 6 2.5s4.5-1 6-2.5"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center text-sm">
+                        <span class="text-gray-500">Registered students</span>
+                    </div>
+                </div>
+
+                <!-- Total Applicants -->
+                <div class="dashboard-stat-card bg-white p-4 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">Total Applicants</p>
+                            <p class="mt-2 text-2xl font-bold text-gray-800">{{ number_format($totalApplicants ?? 0) }}</p>
+                        </div>
+                        <div class="h-12 w-12 rounded-full bg-rose-100 flex items-center justify-center">
+                            <svg class="h-7 w-7 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5l5 5v11a2 2 0 01-2 2zM14 3v5h5"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center text-sm">
+                        <span class="text-gray-500">Teacher profile applicants</span>
                     </div>
                 </div>
 
@@ -232,6 +280,25 @@
                         <span class="text-teal-600 font-semibold">အသက်သွင်း</span>
                     </div>
                 </div>
+
+                <!-- Total Income -->
+                <div class="dashboard-stat-card bg-white p-4 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">Total Income</p>
+                            <p class="mt-2 text-2xl font-bold text-gray-800">MMK 0.00</p>
+                        </div>
+                        <div class="h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center">
+                            <svg class="h-7 w-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-3.314 0-6 1.343-6 3s2.686 3 6 3 6 1.343 6 3-2.686 3-6 3m0-12c3.314 0 6 1.343 6 3M12 8V5m0 15v-3m9-5H3"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center text-sm">
+                        <span class="text-gray-500">No income data available</span>
+                    </div>
+                </div>                
+
             </div>
 
             <!-- Quick Links -->

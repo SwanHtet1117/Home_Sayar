@@ -17,8 +17,8 @@
                     <h1 class="text-2xl font-bold text-gray-800">ဆရာကို Rating ပေးရန်</h1>
                     <p class="mt-1 text-sm text-gray-500">ဆရာတစ်ဦးစီအတွက် rating တစ်ခု ပေးနိုင်ပြီး နောက်ပိုင်း ပြင်ဆင်နိုင်ပါသည်။</p>
                 </div>
-                <a href="{{ route('parent.dashboard') }}" class="rounded-lg border border-green-300 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-100">
-                    Parent Dashboard
+                <a href="{{ route('parent.search_teacher') }}" class="rounded-lg border border-green-300 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-100">
+                    Search for Teachers
                 </a>
             </header>
 
@@ -37,6 +37,7 @@
                     $selectedTeacherId = (string) old('teacher_profile_id', request('teacher_profile_id', $ratings->keys()->first() ?? ''));
                     $selectedRating = old('rating', $ratings->get((int) $selectedTeacherId)?->rating);
                     $selectedFeedback = old('feedback', $ratings->get((int) $selectedTeacherId)?->feedback ?? '');
+                    $selectedTeacher = $teachers->firstWhere('id', (int) $selectedTeacherId);
                 @endphp
                 <section class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
                     <div class="bg-gradient-to-r from-green-600 to-emerald-600 px-6 py-4">
@@ -54,11 +55,24 @@
                                         value="{{ $teacher->id }}"
                                         data-rating="{{ $existingRating?->rating ?? '' }}"
                                         data-feedback="{{ $existingRating?->feedback ?? '' }}"
+                                        data-average="{{ $teacher->ratings_count ? number_format((float) $teacher->ratings_avg_rating, 1, '.', '') : '' }}"
+                                        data-count="{{ $teacher->ratings_count }}"
                                         @selected($selectedTeacherId === (string) $teacher->id)
                                     >{{ $teacher->name }}{{ $existingRating ? ' ('.$existingRating->rating.'/5)' : '' }}</option>
                                 @endforeach
                             </select>
                             @error('teacher_profile_id') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div id="teacher-average" class="rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3">
+                            @if ($selectedTeacher && $selectedTeacher->ratings_count)
+                                <p class="text-sm font-semibold text-yellow-800">
+                                    Overall rating: {{ number_format((float) $selectedTeacher->ratings_avg_rating, 1) }}/5
+                                    <span class="font-normal text-yellow-700">({{ $selectedTeacher->ratings_count }} {{ $selectedTeacher->ratings_count === 1 ? 'parent rating' : 'parent ratings' }})</span>
+                                </p>
+                            @else
+                                <p class="text-sm font-medium text-gray-600">No parent ratings yet.</p>
+                            @endif
                         </div>
 
                         <fieldset>
@@ -96,19 +110,29 @@
         document.addEventListener('DOMContentLoaded', function () {
             const teacherSelect = document.getElementById('teacher_profile_id');
             const feedback = document.getElementById('feedback');
+            const teacherAverage = document.getElementById('teacher-average');
 
-            if (!teacherSelect || !feedback) {
+            if (!teacherSelect || !feedback || !teacherAverage) {
                 return;
             }
 
             teacherSelect.addEventListener('change', function () {
                 const option = this.selectedOptions[0];
                 const rating = option?.dataset.rating || '';
+                const average = option?.dataset.average || '';
+                const count = Number(option?.dataset.count || 0);
 
                 document.querySelectorAll('input[name="rating"]').forEach(function (input) {
                     input.checked = input.value === rating;
                 });
                 feedback.value = option?.dataset.feedback || '';
+
+                if (average && count) {
+                    const ratingLabel = count === 1 ? 'parent rating' : 'parent ratings';
+                    teacherAverage.innerHTML = '<p class="text-sm font-semibold text-yellow-800">Overall rating: ' + average + '/5 <span class="font-normal text-yellow-700">(' + count + ' ' + ratingLabel + ')</span></p>';
+                } else {
+                    teacherAverage.innerHTML = '<p class="text-sm font-medium text-gray-600">No parent ratings yet.</p>';
+                }
             });
         });
     </script>

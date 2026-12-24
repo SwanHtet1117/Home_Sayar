@@ -72,15 +72,25 @@
                             </div>
                         </div>
                         <div class="ml-auto flex flex-col items-end gap-3">
-                            <div class="flex items-center rounded-full bg-white/15 px-3 py-1.5" aria-label="Rating: 4.0 out of 5">
-                                <span class="mr-2 text-sm font-semibold text-emerald-700">4.0</span>
-                                <div class="flex items-center space-x-0.5" aria-hidden="true">
-                                    @for ($star = 1; $star <= 5; $star++)
-                                        <svg class="h-4 w-4 {{ $star <= 4 ? 'text-yellow-500' : 'text-gray-400' }}" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
-                                        </svg>
-                                    @endfor
-                                </div>
+                            @php
+                                $ratingAverage = (float) ($profile?->ratings_avg_rating ?? 0);
+                                $ratingCount = (int) ($profile?->ratings_count ?? 0);
+                                $roundedRating = $ratingCount ? (int) round($ratingAverage) : 0;
+                            @endphp
+                            <div class="flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5" aria-label="{{ $ratingCount ? 'Rating: '.number_format($ratingAverage, 1).' out of 5 from '.$ratingCount.' parent ratings' : 'No parent ratings yet' }}">
+                                <span class="text-sm font-semibold text-emerald-700">
+                                    {{ $ratingCount ? number_format($ratingAverage, 1) : 'No ratings' }}
+                                </span>
+                                @if ($ratingCount)
+                                    <div class="flex items-center space-x-0.5" aria-hidden="true">
+                                        @for ($star = 1; $star <= 5; $star++)
+                                            <svg class="h-4 w-4 {{ $star <= $roundedRating ? 'text-yellow-500' : 'text-gray-400' }}" fill="currentColor" viewBox="0 0 24 24">
+                                                <path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
+                                            </svg>
+                                        @endfor
+                                    </div>
+                                    <span class="text-xs text-emerald-700">({{ $ratingCount }})</span>
+                                @endif
                             </div>
                             <span class="px-4 py-2 bg-green-100 text-green-800 rounded-full text-sm font-semibold shadow-lg">
                                 {{ $profile?->status === 'approved' ? '✓ Verified' : ucfirst($profile?->status ?: 'Pending') }}
@@ -268,12 +278,23 @@
 
                     <!-- Documents Section -->
                     <div class="mt-6 bg-gray-50 rounded-xl p-4">
-                        <h4 class="text-sm font-semibold text-gray-700 mb-3 flex items-center">
-                            <svg class="w-5 h-5 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                            </svg>
-                            တင်ထားသော စာရွက်များ
-                        </h4>
+                        @php
+                            $uploadedDocumentCount = count($profile?->nrc_file ?? [])
+                                + count($profile?->degree_file ?? [])
+                                + count($profile?->other_files ?? [])
+                                + count($profile?->other_certificates ?? []);
+                        @endphp
+                        <div class="mb-3 flex items-center justify-between gap-3">
+                            <h4 class="flex items-center text-sm font-semibold text-gray-700">
+                                <svg class="w-5 h-5 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                တင်ထားသော စာရွက်များ
+                            </h4>
+                            <span class="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">
+                                စုစုပေါင်း {{ $uploadedDocumentCount }} ဖိုင်
+                            </span>
+                        </div>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                             @foreach (($profile?->nrc_file ?? []) as $index => $file)
                             <div class="flex items-center p-3 bg-white rounded-lg border border-green-200">

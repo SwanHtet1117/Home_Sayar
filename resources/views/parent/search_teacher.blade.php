@@ -29,12 +29,12 @@
                         value="{{ $filters['q'] ?? '' }}"
                         maxlength="100"
                         placeholder="ဆရာအမည်၊ ဘွဲ့၊ တက္ကသိုလ်ဖြင့် ရှာဖွေပါ"
-                        class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm transition hover:border-green-400 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500"
+                        class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 text-sm shadow-sm transition hover:border-green-400 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500"
                     >
 
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
                         <label class="sr-only" for="subject">Subject</label>
-                        <select id="subject" name="subject" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500">
+                        <select id="subject" name="subject" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 text-sm shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500">
                             <option value="">ဘာသာရပ်အားလုံး</option>
                             @foreach ($subjects->groupBy('category_name') as $category => $categorySubjects)
                                 <optgroup label="{{ $category }}">
@@ -46,7 +46,7 @@
                         </select>
 
                         <label class="sr-only" for="city">City</label>
-                        <select id="city" name="city" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500">
+                        <select id="city" name="city" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 text-sm shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500">
                             <option value="">မြို့အားလုံး</option>
                             @foreach ($cities as $city)
                                 <option value="{{ $city->id }}" @selected((string) ($filters['city'] ?? '') === (string) $city->id)>{{ $city->name }}</option>
@@ -54,7 +54,7 @@
                         </select>
 
                         <label class="sr-only" for="township">Township</label>
-                        <select id="township" name="township" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500">
+                        <select id="township" name="township" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 text-sm shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500">
                             <option value="">မြို့နယ်အားလုံး</option>
                             @foreach ($townships as $township)
                                 <option value="{{ $township->id }}" data-city-id="{{ $township->city_id }}" @selected((string) ($filters['township'] ?? '') === (string) $township->id)>{{ $township->name }}</option>
@@ -62,7 +62,7 @@
                         </select>
 
                         <label class="sr-only" for="mode">Teaching mode</label>
-                        <select id="mode" name="mode" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500">
+                        <select id="mode" name="mode" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 text-sm shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500">
                             <option value="">သင်ကြားမှုပုံစံ အားလုံး</option>
                             <option value="onsite" @selected(($filters['mode'] ?? '') === 'onsite')>အိမ်တိုင်ရာရောက်</option>
                             <option value="online" @selected(($filters['mode'] ?? '') === 'online')>Online Class</option>

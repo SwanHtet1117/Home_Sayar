@@ -205,7 +205,8 @@ Route::middleware(['web'])->group(function () {
             );
 
             $users = User::with('userRole')->latest()->take(5)->get();
-            return view('admin.dashboard', compact('users'));
+            $totalApplicants = TeacherProfile::query()->count();
+            return view('admin.dashboard', compact('users', 'totalApplicants'));
         })->name('admin.dashboard');
         Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users');
         Route::patch('/admin/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('admin.users.role');
@@ -354,7 +355,11 @@ Route::middleware(['web'])->group(function () {
             ->where('document', 'nrc(?:-[0-9]+)?|degree(?:-[0-9]+)?|other-[0-9]+|certificate-[0-9]+')
             ->name('teacher.profile.documents.delete');
         Route::get('/teacher/profile/detail', function (Request $request) {
-            $profile = $request->user()?->teacherProfile()->with(['city', 'township'])->first();
+            $profile = $request->user()?->teacherProfile()
+                ->with(['city', 'township'])
+                ->withAvg('ratings', 'rating')
+                ->withCount('ratings')
+                ->first();
             $subjects = $profile
                 ? DB::table('subjects')->whereIn('id', $profile->preferred_subject_ids ?? [])->pluck('name')
                 : collect();

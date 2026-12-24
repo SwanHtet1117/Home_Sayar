@@ -60,6 +60,8 @@ class AdminTeacherController extends Controller
         $this->ensureAdmin();
 
         $profile->load(['user', 'city', 'township']);
+        $profile->loadAvg('ratings', 'rating');
+        $profile->loadCount(['ratings']);
         $subjects = DB::table('subjects')
             ->whereIn('id', $profile->preferred_subject_ids ?? [])
             ->pluck('name');

@@ -37,6 +37,26 @@
                         <p class="text-sm font-medium text-green-100">Teacher application</p>
                         <h1 class="mt-1 text-2xl font-bold">{{ $profile->name }}</h1>
                         <p class="mt-1 text-sm text-green-100">{{ $profile->email ?: 'No email provided' }}</p>
+                        @php
+                            $ratingAverage = (float) ($profile->ratings_avg_rating ?? 0);
+                            $ratingCount = (int) ($profile->ratings_count ?? 0);
+                            $roundedRating = $ratingCount ? (int) round($ratingAverage) : 0;
+                        @endphp
+                        <div class="mt-2 flex items-center gap-2" aria-label="{{ $ratingCount ? 'Rating: '.number_format($ratingAverage, 1).' out of 5 from '.$ratingCount.' parent ratings' : 'No parent ratings yet' }}">
+                            @if ($ratingCount)
+                                <span class="text-sm font-semibold text-white">{{ number_format($ratingAverage, 1) }}/5</span>
+                                <div class="flex items-center space-x-0.5" aria-hidden="true">
+                                    @for ($star = 1; $star <= 5; $star++)
+                                        <svg class="h-4 w-4 {{ $star <= $roundedRating ? 'text-yellow-300' : 'text-green-200' }}" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
+                                        </svg>
+                                    @endfor
+                                </div>
+                                <span class="text-xs text-green-100">({{ $ratingCount }} {{ $ratingCount === 1 ? 'rating' : 'ratings' }})</span>
+                            @else
+                                <span class="text-sm text-green-100">No parent ratings yet</span>
+                            @endif
+                        </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         @if (($profile->status ?? 'pending') !== 'pending')
@@ -197,13 +217,28 @@
                 </section>
 
                 <section class="rounded-2xl border border-gray-100 bg-white p-6 shadow-md">
-                    <h2 class="mb-4 text-lg font-semibold text-gray-900">Uploaded documents</h2>
+                    <div class="mb-5 flex items-center justify-between gap-3">
+                        <h2 class="text-lg font-semibold text-gray-900">Uploaded documents</h2>
+                        @if ($documents->isNotEmpty())
+                            <span class="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">
+                                {{ $documents->count() }} {{ Str::plural('file', $documents->count()) }}
+                            </span>
+                        @endif
+                    </div>
                     @if ($documents->isNotEmpty())
-                        <ul class="space-y-2">
+                        <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             @foreach ($documents as $document)
                                 <li>
-                                    <a href="{{ $document['url'] }}" class="inline-flex items-center rounded-lg border border-green-200 bg-white px-3 py-2 font-medium text-green-700 transition hover:border-green-300 hover:bg-green-50 hover:text-green-900">
-                                        Download {{ $document['label'] }}
+                                    <a href="{{ $document['url'] }}" class="flex h-full items-center gap-3 rounded-xl border border-green-200 bg-green-50/40 p-4 text-green-800 transition hover:border-green-300 hover:bg-green-50 hover:shadow-sm">
+                                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-green-100 text-green-700">
+                                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3h7l4 4v14H7zM14 3v5h5M12 11v6m0 0l-3-3m3 3l3-3"></path>
+                                            </svg>
+                                        </span>
+                                        <span class="min-w-0">
+                                            <span class="block truncate text-sm font-semibold text-gray-900" title="{{ $document['label'] }}">{{ $document['label'] }}</span>
+                                            <span class="mt-1 block text-xs font-medium text-green-700">Download document</span>
+                                        </span>
                                     </a>
                                 </li>
                             @endforeach

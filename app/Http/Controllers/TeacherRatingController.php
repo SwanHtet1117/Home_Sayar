@@ -16,6 +16,8 @@ class TeacherRatingController extends Controller
 
         $teachers = TeacherProfile::query()
             ->where('status', 'approved')
+            ->withAvg('ratings', 'rating')
+            ->withCount('ratings')
             ->orderBy('name')
             ->get(['id', 'name']);
         $ratings = TeacherRating::query()
