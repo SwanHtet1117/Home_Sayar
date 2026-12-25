@@ -1,3 +1,14 @@
+@php
+    $unreadNotificationCount = 0;
+    $recentNotifications = collect();
+
+    if (auth()->check()) {
+        $notificationUser = auth()->user();
+        $unreadNotificationCount = $notificationUser->unreadNotifications()->count();
+        $recentNotifications = $notificationUser->notifications()->latest()->limit(8)->get();
+    }
+@endphp
+
 <nav class="sticky top-0 z-50 border-b border-green-600 bg-white shadow-md backdrop-blur">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <a href="{{ route('home') }}" class="flex items-center gap-2">
@@ -46,13 +57,17 @@
             @if (! auth()->check())
                 <a href="{{ route('login') }}" class="rounded-full px-3 py-1 transition {{ request()->routeIs('login') ? 'bg-green-500 text-white' : 'hover:bg-green-100 hover:text-green-700' }}">Login</a>
             @else
-                <!-- notification dropdown -->
+                <!-- notifications -->
                 <div class="group relative">
-                    <button type="button" class="relative flex items-center rounded-full px-3 py-1 transition hover:bg-green-100 hover:text-green-700 focus:outline-none" onclick="openNotificationModal()">
-                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button type="button" aria-label="Notifications, {{ $unreadNotificationCount }} unread" aria-haspopup="dialog" class="relative flex items-center rounded-full px-3 py-1 transition hover:bg-green-100 hover:text-green-700 focus:outline-none" onclick="openNotificationModal()">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
                         </svg>
-                        <span class="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white">3</span>
+                        @if ($unreadNotificationCount > 0)
+                            <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">
+                                {{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}
+                            </span>
+                        @endif
                     </button>
                 </div>
                 <!-- account dropdown -->
@@ -175,14 +190,20 @@
 
     function openNotificationModal() {
         const modal = document.getElementById('notificationModal');
+        if (!modal) {
+            return;
+        }
         modal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
     }
 
     function closeNotificationModal() {
         const modal = document.getElementById('notificationModal');
+        if (!modal) {
+            return;
+        }
         modal.classList.add('hidden');
-        document.body.style.overflow = 'auto';
+        document.body.style.overflow = '';
     }
 
     // Close modal with Escape key
@@ -194,6 +215,7 @@
 </script>
 
 <!-- Notification Modal -->
+@auth
 <div id="notificationModal" class="hidden" style="position: fixed; inset: 0; z-index: 2147483647 !important;" aria-labelledby="modal-title" role="dialog" aria-modal="true">
     <!-- Backdrop -->
     <div class="fixed inset-0 bg-black bg-opacity-50" onclick="closeNotificationModal()" style="z-index: 2147483646 !important;"></div>
@@ -210,66 +232,55 @@
                         </svg>
                     </button>
                 </div>
-                
-                <div class="max-h-96 overflow-y-auto">
-                    <a href="#" class="block border-b border-gray-100 px-4 py-3 hover:bg-green-50 transition">
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0">
-                                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-green-100">
-                                    <svg class="h-5 w-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                    </svg>
+
+                <div class="max-h-96 overflow-y-auto" aria-live="polite">
+                    @forelse ($recentNotifications as $notification)
+                        @php($notificationData = $notification->data)
+                        <div class="border-b border-gray-100 px-4 py-3 {{ $notification->read_at ? 'bg-white' : 'bg-green-50/60' }}">
+                            <div class="flex items-start">
+                                <span class="mr-3 mt-2 h-2.5 w-2.5 flex-shrink-0 rounded-full {{ $notification->read_at ? 'bg-gray-300' : 'bg-green-600' }}" aria-hidden="true"></span>
+                                <div class="min-w-0 flex-1">
+                                    @if (! empty($notificationData['url']))
+                                        <a href="{{ $notificationData['url'] }}" class="text-sm font-semibold text-gray-900 hover:text-green-700">
+                                            {{ $notificationData['title'] ?? 'Notification' }}
+                                        </a>
+                                    @else
+                                        <p class="text-sm font-semibold text-gray-900">{{ $notificationData['title'] ?? 'Notification' }}</p>
+                                    @endif
+                                    <p class="mt-1 text-sm text-gray-600">{{ $notificationData['message'] ?? 'You have a new notification.' }}</p>
+                                    <div class="mt-2 flex items-center justify-between gap-3">
+                                        <p class="text-xs text-gray-400">{{ $notification->created_at?->diffForHumans() ?? '—' }}</p>
+                                        @unless ($notification->read_at)
+                                            <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
+                                                @csrf
+                                                <button type="submit" class="text-xs font-semibold text-green-700 hover:text-green-900">
+                                                    Mark as read
+                                                </button>
+                                            </form>
+                                        @endunless
+                                    </div>
                                 </div>
                             </div>
-                            <div class="ml-3 flex-1">
-                                <p class="text-sm font-medium text-gray-900">New Teacher Request</p>
-                                <p class="text-xs text-gray-500">Parent requested your services for Math tutoring</p>
-                                <p class="text-xs text-gray-400 mt-1">2 minutes ago</p>
-                            </div>
                         </div>
-                    </a>
-                    <a href="#" class="block border-b border-gray-100 px-4 py-3 hover:bg-green-50 transition">
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0">
-                                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
-                                    <svg class="h-5 w-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                    </svg>
-                                </div>
-                            </div>
-                            <div class="ml-3 flex-1">
-                                <p class="text-sm font-medium text-gray-900">Payment Received</p>
-                                <p class="text-xs text-gray-500">You received payment for Physics lessons</p>
-                                <p class="text-xs text-gray-400 mt-1">1 hour ago</p>
-                            </div>
-                        </div>
-                    </a>
-                    <a href="#" class="block border-b border-gray-100 px-4 py-3 hover:bg-green-50 transition">
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0">
-                                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-100">
-                                    <svg class="h-5 w-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                                    </svg>
-                                </div>
-                            </div>
-                            <div class="ml-3 flex-1">
-                                <p class="text-sm font-medium text-gray-900">Lesson Reminder</p>
-                                <p class="text-xs text-gray-500">Upcoming lesson with Student A at 3:00 PM</p>
-                                <p class="text-xs text-gray-400 mt-1">3 hours ago</p>
-                            </div>
-                        </div>
-                    </a>
+                    @empty
+                        <p class="px-4 py-8 text-center text-sm text-gray-500">You have no notifications.</p>
+                    @endforelse
                 </div>
             </div>
             <div class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
                 <button type="button" onclick="closeNotificationModal()" class="inline-flex w-full justify-center rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-green-500 sm:ml-3 sm:w-auto">
                     Close
                 </button>
-                <button type="button" class="mt-3 inline-flex w-full justify-center rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto">
-                    View All Notifications
-                </button>
+                @if ($unreadNotificationCount > 0)
+                    <form method="POST" action="{{ route('notifications.read-all') }}">
+                        @csrf
+                        <button type="submit" class="mt-3 inline-flex w-full justify-center rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto">
+                            Mark all as read
+                        </button>
+                    </form>
+                @endif
             </div>
         </div>
     </div>
 </div>
+@endauth

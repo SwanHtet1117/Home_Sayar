@@ -3,107 +3,88 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HomeSayar|Teacher Acceptance Confirmation</title>
+    <title>HomeSayar | Teacher Request Status</title>
     <link rel="icon" type="image/png" href="{{ asset('images/home_sayar_logo.png') }}">
     <link rel="shortcut icon" type="image/png" href="{{ asset('images/home_sayar_logo.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 </head>
 <body class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50">
     @include('partials.navigation')
-    <div class="mx-auto max-w-6xl px-6 py-10">
+    <main class="mx-auto max-w-6xl px-6 py-10">
         <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div class="flex items-center">
-                <div class="mr-3 flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-green-600">
-                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                </div>
-                <div>
-                    <h2 class="text-2xl font-bold text-gray-800">Teacher Acceptance Confirmation</h2>
-                    <p class="text-sm text-gray-600">This page confirms the teacher acceptance request made by the parent.</p>
-                </div>
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Teacher request status</h1>
+                <p class="mt-1 text-sm text-gray-600">Review the teachers you selected and their responses.</p>
             </div>
             <a href="{{ route('parent.dashboard') }}" class="inline-flex items-center justify-center rounded-lg border border-green-300 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-100">
                 Parent Dashboard
             </a>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
-            <div class="rounded-3xl border border-green-100 bg-white p-8 shadow-xl">
-                <div class="flex items-center">
-                    <div class="flex h-14 w-14 items-center justify-center rounded-full bg-green-100 text-green-600">
-                        <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                        </svg>
+        @forelse ($teacherRequests as $teacherRequest)
+            <article class="mb-5 rounded-2xl border border-gray-100 bg-white p-6 shadow-lg">
+                <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">{{ $teacherRequest->selectedTeacher?->name ?? 'Teacher profile unavailable' }}</h2>
+                        <p class="mt-1 text-sm text-gray-600">
+                            {{ $teacherRequest->subject_name ?? $teacherRequest->subject }} ·
+                            {{ $teacherRequest->class_name ?? $teacherRequest->class }} ·
+                            {{ $teacherRequest->teaching_mode === 'online' ? 'Online' : 'On-site' }}
+                        </p>
+                        <p class="mt-1 text-sm text-gray-600">
+                            {{ $teacherRequest->teaching_days }} · {{ $teacherRequest->teaching_time }}
+                        </p>
                     </div>
-                    <div class="ml-4">
-                        <p class="text-sm font-semibold uppercase tracking-wide text-green-600">Parent Confirmation</p>
-                        <h3 class="text-2xl font-bold text-gray-800">Teacher accepted successfully</h3>
-                    </div>
+                    <span class="inline-flex w-fit rounded-full px-3 py-1 text-sm font-semibold {{ $teacherRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-800' : ($teacherRequest->teacher_response_status === 'declined' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
+                        {{ match ($teacherRequest->teacher_response_status) {
+                            'accepted' => 'Accepted',
+                            'declined' => 'Declined',
+                            default => 'Awaiting teacher',
+                        } }}
+                    </span>
                 </div>
 
-                <div class="mt-6 rounded-2xl bg-green-50 p-5">
-                    <p class="text-lg font-semibold text-gray-800">
-                        Your request has been accepted by <span class="text-green-700">U Thein Aung</span>.
-                    </p>
-                    <p class="mt-2 text-sm text-gray-600">
-                        The lesson arrangement can now proceed and the teacher will be notified of the parent confirmation.
-                    </p>
-                </div>
-
-                <div class="mt-6 grid gap-4 md:grid-cols-2">
-                    <div class="rounded-2xl border border-gray-200 p-4">
-                        <p class="text-sm font-semibold text-gray-500">Teacher Name</p>
-                        <p class="mt-1 text-lg font-semibold text-gray-800">U Thein Aung</p>
+                @if ($teacherRequest->teacher_response_status === 'accepted')
+                    <div class="mt-5 rounded-xl bg-green-50 p-4">
+                        <p class="font-semibold text-green-900">The teacher accepted your request.</p>
+                        <dl class="mt-3 grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
+                            <div>
+                                <dt class="inline font-semibold">Phone:</dt>
+                                <dd class="inline">{{ $teacherRequest->selectedTeacher?->phone ?: 'Not provided' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="inline font-semibold">Email:</dt>
+                                <dd class="inline">{{ $teacherRequest->selectedTeacher?->email ?: 'Not provided' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="inline font-semibold">Accepted:</dt>
+                                <dd class="inline">{{ $teacherRequest->teacher_responded_at?->format('Y-m-d H:i') ?? '—' }}</dd>
+                            </div>
+                        </dl>
                     </div>
-                    <div class="rounded-2xl border border-gray-200 p-4">
-                        <p class="text-sm font-semibold text-gray-500">Subject</p>
-                        <p class="mt-1 text-lg font-semibold text-gray-800">Physics</p>
+                @elseif ($teacherRequest->teacher_response_status === 'declined')
+                    <div class="mt-5 rounded-xl bg-orange-50 p-4 text-sm text-orange-900">
+                        This teacher declined the request. You can choose another teacher from the matches.
                     </div>
-                    <div class="rounded-2xl border border-gray-200 p-4">
-                        <p class="text-sm font-semibold text-gray-500">Schedule</p>
-                        <p class="mt-1 text-lg font-semibold text-gray-800">Evening · 6:00 PM</p>
-                    </div>
-                    <div class="rounded-2xl border border-gray-200 p-4">
-                        <p class="text-sm font-semibold text-gray-500">Status</p>
-                        <p class="mt-1 text-lg font-semibold text-green-700">Accepted</p>
-                    </div>
-                </div>
-
-                <div class="mt-8 flex flex-wrap gap-3">
-                    <a href="{{ route('parent.dashboard') }}" class="inline-flex items-center justify-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">
-                        Confirm Class
+                    <a href="{{ route('parent.teacher_requests.matches', $teacherRequest->id) }}" class="mt-4 inline-flex rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">
+                        View matches
                     </a>
-                    <a href="{{ route('parent.teacher_request') }}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
-                        Create Another Request
-                    </a>
-                </div>
-            </div>
-
-            <div class="rounded-3xl bg-gradient-to-br from-emerald-600 to-green-700 p-8 text-dark shadow-xl">
-                <h4 class="text-xl font-semibold">Next steps</h4>
-                <ul class="mt-4 space-y-3 text-sm text-emerald-50">
-                    <li class="flex items-start">
-                        <span class="mr-2 mt-1 h-2.5 w-2.5 rounded-full bg-green-500"></span>
-                        Keep the agreed lesson time and location ready.
-                    </li>
-                    <li class="flex items-start">
-                        <span class="mr-2 mt-1 h-2.5 w-2.5 rounded-full bg-green-500"></span>
-                        Contact the teacher if there are any schedule changes.
-                    </li>
-                    <li class="flex items-start">
-                        <span class="mr-2 mt-1 h-2.5 w-2.5 rounded-full bg-green-500"></span>
-                        Review progress and share feedback after the first lesson.
-                    </li>
-                </ul>
-
-                <div class="mt-6 rounded-2xl bg-white/20 p-4 backdrop-blur">
-                    <p class="text-sm font-semibold">Confirmation Reference</p>
-                    <p class="mt-1 text-2xl font-bold">#HT-2048</p>
-                </div>
-            </div>
-        </div>
-    </div>
+                @else
+                    <p class="mt-5 rounded-xl bg-yellow-50 p-4 text-sm text-yellow-900">
+                        The teacher has been notified. This page will show their response when they accept or decline.
+                    </p>
+                @endif
+            </article>
+        @empty
+            <section class="rounded-2xl border border-gray-100 bg-white px-6 py-12 text-center shadow-lg">
+                <h2 class="text-lg font-semibold text-gray-900">No teacher has been selected yet.</h2>
+                <p class="mt-2 text-sm text-gray-600">Open one of your requests and choose a teacher from its matches.</p>
+                <a href="{{ route('parent.dashboard') }}" class="mt-5 inline-flex rounded-lg bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700">
+                    View my requests
+                </a>
+            </section>
+        @endforelse
+    </main>
     @include('partials.footer')
 </body>
 </html>

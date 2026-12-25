@@ -21,7 +21,7 @@
                             </svg>
                             Parent Requests for This Teacher
                         </h2>
-                        <p class="mt-2 text-sm text-slate-600">All parent requests assigned to this teacher are listed below.</p>
+                        <p class="mt-2 text-sm text-slate-600">Parent requests that selected you are listed below.</p>
                     </div>
                     <a href="{{ route('teacher.dashboard') }}" class="inline-flex items-center justify-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">
                         Teacher Dashboard
@@ -29,47 +29,89 @@
                 </div>
             </div>
 
-            <div class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-lg">
+            @if (session('success'))
+                <div class="mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+                    {{ session('success') }}
+                </div>
+            @endif
+            @if ($errors->has('request'))
+                <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    {{ $errors->first('request') }}
+                </div>
+            @endif
+
+            <section class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-lg">
                 <div class="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-4">
-                    <h3 class="text-xl font-bold text-white">Request List</h3>
+                    <h3 class="text-xl font-bold text-white">Requests selected for you</h3>
                 </div>
                 <div class="p-6">
-                    <div class="space-y-4">
-                        <div class="flex flex-col gap-4 rounded-xl border border-gray-200 p-5 md:flex-row md:items-center md:justify-between">
-                            <div>
-                                <h4 class="text-lg font-semibold text-gray-800">ဦးခင်မောင်</h4>
-                                <p class="text-sm text-gray-600">Subject: Physics • Township: Kamaryut • Child: Aung Thiha</p>
+                    @forelse ($teacherRequests as $teacherRequest)
+                        <article class="mb-5 rounded-xl border border-gray-200 p-5 last:mb-0">
+                            <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                                <div class="space-y-2 text-sm text-gray-700">
+                                    <h4 class="text-lg font-semibold text-gray-900">{{ $teacherRequest->name }}</h4>
+                                    <p>
+                                        <span class="font-semibold">Subject and class:</span>
+                                        {{ $subjectNames->get($teacherRequest->subject, $teacherRequest->subject) }} ·
+                                        {{ $classNames->get($teacherRequest->class, $teacherRequest->class) }}
+                                    </p>
+                                    <p>
+                                        <span class="font-semibold">Location:</span>
+                                        {{ collect([$teacherRequest->township?->name, $teacherRequest->city?->name])->filter()->join(', ') ?: 'Not listed' }}
+                                    </p>
+                                    <p>
+                                        <span class="font-semibold">Mode and schedule:</span>
+                                        {{ $teacherRequest->teaching_mode === 'online' ? 'Online' : 'On-site' }} ·
+                                        {{ $teacherRequest->teaching_days }} · {{ $teacherRequest->teaching_time }}
+                                    </p>
+                                    <p>
+                                        <span class="font-semibold">Students:</span>
+                                        {{ $teacherRequest->student_count }}
+                                        <span class="ml-2 font-semibold">Budget:</span>
+                                        {{ $teacherRequest->budget ?: 'Not specified' }}
+                                    </p>
+                                    <p>
+                                        <span class="font-semibold">Contact:</span>
+                                        {{ $teacherRequest->phone }} · {{ $teacherRequest->email }}
+                                    </p>
+                                    <p>
+                                        <span class="font-semibold">Teaching address:</span>
+                                        {{ $teacherRequest->address }}
+                                    </p>
+                                    @if ($teacherRequest->notes)
+                                        <p><span class="font-semibold">Notes:</span> {{ $teacherRequest->notes }}</p>
+                                    @endif
+                                </div>
+                                <div class="flex shrink-0 flex-col items-start gap-3 md:items-end">
+                                    <span class="rounded-full px-3 py-1 text-sm font-semibold {{ $teacherRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-700' : ($teacherRequest->teacher_response_status === 'declined' ? 'bg-gray-100 text-gray-700' : 'bg-yellow-100 text-yellow-700') }}">
+                                        {{ ucfirst($teacherRequest->teacher_response_status) }}
+                                    </span>
+                                    @if ($teacherRequest->teacher_response_status === 'pending')
+                                        <div class="flex gap-2">
+                                            <form method="POST" action="{{ route('teacher.parent.requests.accept', $teacherRequest) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">
+                                                    Accept
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="{{ route('teacher.parent.requests.decline', $teacherRequest) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
+                                                    Decline
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
-                            <div class="flex items-center gap-3">
-                                <span class="rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-700">Accepted</span>
-                                <button class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">View</button>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-col gap-4 rounded-xl border border-gray-200 p-5 md:flex-row md:items-center md:justify-between">
-                            <div>
-                                <h4 class="text-lg font-semibold text-gray-800">ဒေါ်မြင့်ကြည်</h4>
-                                <p class="text-sm text-gray-600">Subject: Mathematics • Township: Yankin • Child: Nandar</p>
-                            </div>
-                            <div class="flex items-center gap-3">
-                                <span class="rounded-full bg-yellow-100 px-3 py-1 text-sm font-semibold text-yellow-700">Pending</span>
-                                <button class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">View</button>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-col gap-4 rounded-xl border border-gray-200 p-5 md:flex-row md:items-center md:justify-between">
-                            <div>
-                                <h4 class="text-lg font-semibold text-gray-800">ဦးဇော်ဝင်း</h4>
-                                <p class="text-sm text-gray-600">Subject: English • Township: Bahan • Child: Min Khant</p>
-                            </div>
-                            <div class="flex items-center gap-3">
-                                <span class="rounded-full bg-gray-100 px-3 py-1 text-sm font-semibold text-gray-700">Cancelled</span>
-                                <button class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">View</button>
-                            </div>
-                        </div>
-                    </div>
+                        </article>
+                    @empty
+                        <p class="py-8 text-center text-sm text-gray-600">No parent requests have selected you yet.</p>
+                    @endforelse
                 </div>
-            </div>
+            </section>
         </div>
     </div>
     @include('partials.footer')

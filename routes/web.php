@@ -8,10 +8,13 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AdminTeacherController;
+use App\Http\Controllers\AdminTeacherRequestController;
 use App\Http\Controllers\ParentProfileController;
+use App\Http\Controllers\TeacherRequestController;
 use App\Http\Controllers\TeacherProfileController;
 use App\Http\Controllers\TeacherRatingController;
 use App\Models\TeacherProfile;
+use App\Models\TeacherRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -187,6 +190,17 @@ Route::middleware(['web'])->group(function () {
     // 4. Authenticated Protected Routes (Requires Login)
     Route::middleware('auth')->group(function () {
         Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+        Route::post('/notifications/read-all', function (Request $request) {
+            $request->user()->unreadNotifications()->update(['read_at' => now()]);
+
+            return back();
+        })->name('notifications.read-all');
+        Route::post('/notifications/{notification}/read', function (Request $request, string $notification) {
+            $userNotification = $request->user()->notifications()->whereKey($notification)->firstOrFail();
+            $userNotification->markAsRead();
+
+            return back();
+        })->name('notifications.read');
         Route::get('/account/profile', [AccountProfileController::class, 'edit'])->name('account.profile.edit');
         Route::put('/account/profile', [AccountProfileController::class, 'update'])->name('account.profile.update');
         Route::get('/account/settings/password', [AccountPasswordController::class, 'edit'])->name('account.password.edit');
@@ -206,7 +220,33 @@ Route::middleware(['web'])->group(function () {
 
             $users = User::with('userRole')->latest()->take(5)->get();
             $totalApplicants = TeacherProfile::query()->count();
-            return view('admin.dashboard', compact('users', 'totalApplicants'));
+            $totalTeacherRequests = TeacherRequest::query()->count();
+            $pendingTeacherRequests = TeacherRequest::query()->where('status', 'pending')->count();
+            $recentTeacherRequests = TeacherRequest::query()
+                ->leftJoin('subjects', 'teacher_requests.subject', '=', 'subjects.slug')
+                ->leftJoin('classes', 'teacher_requests.class', '=', 'classes.slug')
+                ->leftJoin('cities', 'teacher_requests.city_id', '=', 'cities.id')
+                ->leftJoin('townships', 'teacher_requests.township_id', '=', 'townships.id')
+                ->leftJoin('teacher_profiles as selected_teacher_profiles', 'teacher_requests.selected_teacher_profile_id', '=', 'selected_teacher_profiles.id')
+                ->select([
+                    'teacher_requests.*',
+                    'subjects.name as subject_name',
+                    'classes.name as class_name',
+                    'cities.name as city_name',
+                    'townships.name as township_name',
+                    'selected_teacher_profiles.name as selected_teacher_name',
+                ])
+                ->latest('teacher_requests.created_at')
+                ->limit(5)
+                ->get();
+
+            return view('admin.dashboard', compact(
+                'users',
+                'totalApplicants',
+                'totalTeacherRequests',
+                'pendingTeacherRequests',
+                'recentTeacherRequests',
+            ));
         })->name('admin.dashboard');
         Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users');
         Route::patch('/admin/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('admin.users.role');
@@ -222,7 +262,11 @@ Route::middleware(['web'])->group(function () {
             ->name('admin.teachers.documents.download');
         Route::patch('/admin/teachers/{profile}/approve', [AdminTeacherController::class, 'approve'])->name('admin.teachers.approve');
         Route::patch('/admin/teachers/{profile}/reject', [AdminTeacherController::class, 'reject'])->name('admin.teachers.reject');
-        Route::get('/admin/teacher_request_list', function () { return view('admin.teacher_request_list'); })->name('admin.teacher_request_list');
+        Route::get('/admin/teacher_request_list', [AdminTeacherRequestController::class, 'index'])->name('admin.teacher_request_list');
+        Route::patch('/admin/teacher-requests/{teacherRequest}/approve', [AdminTeacherRequestController::class, 'approve'])
+            ->name('admin.teacher_requests.approve');
+        Route::get('/admin/teacher-requests/{teacherRequest}/attachment', [AdminTeacherRequestController::class, 'downloadAttachment'])
+            ->name('admin.teacher_requests.attachment');
         Route::get('/admin/attendance-verification', function () { return view('admin.attendance_verification'); })->name('admin.attendance.verification');
         Route::get('/admin/feedback/list', function () { return view('admin.feedback_list'); })->name('admin.feedback.list');
         Route::get('/admin/teacher/rating/list', function () { return view('admin.teacher_rating_list'); })->name('admin.teacher.rating.list');
@@ -239,7 +283,47 @@ Route::middleware(['web'])->group(function () {
                 'Only verified parent users can access the parent dashboard.'
             );
 
-            return view('parent.dashboard');
+            $userId = $request->user()->id;
+            $totalRequests = TeacherRequest::query()->where('user_id', $userId)->count();
+            $pendingRequests = TeacherRequest::query()
+                ->where('user_id', $userId)
+                ->where('status', 'pending')
+                ->count();
+            $approvedRequests = TeacherRequest::query()
+                ->where('user_id', $userId)
+                ->where('status', 'approved')
+                ->count();
+            $recentTeacherRequestsQuery = TeacherRequest::query()
+                ->leftJoin('subjects', 'teacher_requests.subject', '=', 'subjects.slug')
+                ->leftJoin('classes', 'teacher_requests.class', '=', 'classes.slug')
+                ->leftJoin('cities', 'teacher_requests.city_id', '=', 'cities.id')
+                ->leftJoin('townships', 'teacher_requests.township_id', '=', 'townships.id')
+                ->leftJoin('teacher_profiles as selected_teacher_profiles', 'teacher_requests.selected_teacher_profile_id', '=', 'selected_teacher_profiles.id')
+                ->where('teacher_requests.user_id', $userId)
+                ->select([
+                    'teacher_requests.*',
+                    'subjects.name as subject_name',
+                    'classes.name as class_name',
+                    'cities.name as city_name',
+                    'townships.name as township_name',
+                    'selected_teacher_profiles.name as selected_teacher_name',
+                ]);
+            $recentTeacherRequests = (clone $recentTeacherRequestsQuery)
+                ->latest('teacher_requests.created_at')
+                ->limit(5)
+                ->get();
+            $recentTeacherActivities = (clone $recentTeacherRequestsQuery)
+                ->latest('teacher_requests.updated_at')
+                ->limit(5)
+                ->get();
+
+            return view('parent.dashboard', compact(
+                'totalRequests',
+                'pendingRequests',
+                'approvedRequests',
+                'recentTeacherRequests',
+                'recentTeacherActivities',
+            ));
         })->name('parent.dashboard');
         Route::get('/parent/profile/create', function (Request $request) {
             if (! $request->user()->hasVerifiedEmail()) {
@@ -289,6 +373,11 @@ Route::middleware(['web'])->group(function () {
 
             return view('parent.teacher_request', compact('subjects', 'classes', 'cities', 'townships'));
         })->name('parent.teacher_request');
+        Route::post('/parent/teacher_request', [TeacherRequestController::class, 'store'])->name('parent.teacher_request.store');
+        Route::get('/parent/teacher-requests/{teacherRequest}/matches', [TeacherRequestController::class, 'matches'])
+            ->name('parent.teacher_requests.matches');
+        Route::post('/parent/teacher-requests/{teacherRequest}/teachers/{teacher}/select', [TeacherRequestController::class, 'chooseTeacher'])
+            ->name('parent.teacher_requests.choose');
 
         Route::get('/teacher/profile/submit', function (Request $request) {
             if (! $request->user()->hasVerifiedEmail()) {
@@ -326,25 +415,14 @@ Route::middleware(['web'])->group(function () {
         Route::post('/parent/teacher/rating', [TeacherRatingController::class, 'store'])
             ->middleware('verified')
             ->name('parent.teacher.rating.store');
-        Route::get('/parent/teacher/acceptance/confirm', function () { return view('parent.teacher_acceptance_confirmation'); })->name('parent.teacher.acceptance.confirm');
+        Route::get('/parent/teacher/acceptance/confirm', [TeacherRequestController::class, 'parentAcceptanceConfirm'])
+            ->name('parent.teacher.acceptance.confirm');
         Route::get('/parent/attendance/tracking', function () { return view('parent.attendance_tracking'); })->name('parent.attendance.tracking');
         Route::get('/parent/student/performance', function () { return view('parent.student_performance'); })->name('parent.student.performance');
         Route::get('/parent/chat', function () { return view('chat.index'); })->name('parent.chat');
 
         // Teacher Routes
-        Route::get('/teacher/dashboard', function (Request $request) {
-            if (! $request->user()->hasVerifiedEmail()) {
-                return redirect()->route('verification.notice');
-            }
-
-            abort_unless(
-                $request->user()->canAccessRoleFeature('teacher'),
-                403,
-                'Only verified teacher users can access the teacher dashboard.'
-            );
-
-            return view('teacher.dashboard');
-        })->name('teacher.dashboard');
+        Route::get('/teacher/dashboard', [TeacherRequestController::class, 'teacherDashboard'])->name('teacher.dashboard');
         Route::post('/teacher/profile/submit', [TeacherProfileController::class, 'store'])->middleware('verified')->name('teacher.profile.store');
         Route::put('/teacher/profile/edit', [TeacherProfileController::class, 'update'])->middleware('verified')->name('teacher.profile.update');
         Route::post('/teacher/profile/photo', [TeacherProfileController::class, 'updatePhoto'])->middleware('verified')->name('teacher.profile.photo.update');
@@ -448,7 +526,11 @@ Route::middleware(['web'])->group(function () {
                 'youtubeId'
             ));
         })->name('teacher.profile.edit');
-        Route::get('/teacher/parent/requests', function () { return view('teacher.parent_requests'); })->name('teacher.parent.requests');
+        Route::get('/teacher/parent/requests', [TeacherRequestController::class, 'teacherRequests'])->name('teacher.parent.requests');
+        Route::patch('/teacher/parent/requests/{teacherRequest}/accept', [TeacherRequestController::class, 'acceptTeacherRequest'])
+            ->name('teacher.parent.requests.accept');
+        Route::patch('/teacher/parent/requests/{teacherRequest}/decline', [TeacherRequestController::class, 'declineTeacherRequest'])
+            ->name('teacher.parent.requests.decline');
         Route::get('/teacher/check-in-out', function () { return view('teacher.check_in_out'); })->name('teacher.check.in.out');
         Route::get('/teacher/attendance/tracking', function () { return view('teacher.attendance_tracking'); })->name('teacher.attendance.tracking');
         Route::get('/teacher/student/performance', function () { return view('teacher.student_performance'); })->name('teacher.student.performance');

@@ -3,200 +3,200 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HomeSayar|Teacher Request List</title>
+    <title>HomeSayar | Teacher Requests</title>
     <link rel="icon" type="image/png" href="{{ asset('images/home_sayar_logo.png') }}">
     <link rel="shortcut icon" type="image/png" href="{{ asset('images/home_sayar_logo.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 </head>
 <body>
     @include('partials.navigation')
-    <div class="p-6 bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 min-h-screen">
-        <div class="max-w-7xl mx-auto">
-            <div class="flex items-center mb-6">
-                <svg class="w-8 h-8 mr-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
-                </svg>
-                <h2 class="text-2xl font-bold text-gray-800">Teacher Request List (မိဘများ တောင်းဆိုမှု)</h2>
+    <main class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 p-6">
+        <div class="mx-auto max-w-7xl">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">Teacher Requests</h1>
+                    <p class="mt-1 text-sm text-gray-600">Parent-submitted requests for tutoring.</p>
+                </div>
+                <span class="rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-800">
+                    {{ $teacherRequests->total() }} requests
+                </span>
             </div>
 
-            <!-- Search Bar -->
-            <div class="bg-white p-4 rounded-2xl shadow-md border border-gray-100 mb-6">
-                <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-                    <div class="md:col-span-1 flex items-center">
-                        <svg class="w-5 h-5 mr-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                        </svg>
-                        <input type="text" placeholder="မိဘအမည် သို့မဟုတ် ဖုန်းနံပါတ်..." class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+            <form method="GET" action="{{ route('admin.teacher_request_list') }}" class="mb-6 rounded-2xl border border-gray-100 bg-white p-5 shadow-md">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
+                    <div class="md:col-span-5">
+                        <label for="request-search" class="mb-1 block text-sm font-medium text-gray-700">Search parent</label>
+                        <input
+                            id="request-search"
+                            name="search"
+                            type="search"
+                            value="{{ request('search') }}"
+                            maxlength="100"
+                            placeholder="Name, email, or phone number"
+                            class="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
+                        >
                     </div>
-                    <div>
-                        <select class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200 hover:border-green-400 shadow-sm">
-                            <option value="">ဘာသာရပ်အားလုံး</option>
-                            <option value="physics">ရူပဗေဒ (Physics)</option>
-                            <option value="mathematics">သင်္ချာ (Mathematics)</option>
-                            <option value="english">အင်္ဂလိပ်စာ (English)</option>
-                            <option value="chemistry">ဓာတုဗေဒ (Chemistry)</option>
-                            <option value="biology">ဇီဝဗေဒ (Biology)</option>
+                    <div class="md:col-span-3">
+                        <label for="request-subject" class="mb-1 block text-sm font-medium text-gray-700">Subject</label>
+                        <select id="request-subject" name="subject" class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200">
+                            <option value="">All subjects</option>
+                            @foreach ($subjects as $subject)
+                                <option value="{{ $subject->slug }}" @selected(request('subject') === $subject->slug)>{{ $subject->name }}</option>
+                            @endforeach
                         </select>
                     </div>
-                    <div>
-                        <select class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200 hover:border-green-400 shadow-sm">
-                            <option value="">မြို့နယ်အားလုံး</option>
-                            <option value="kamaryut">ကမာရွတ်</option>
-                            <option value="hlaing">လှိုင်</option>
-                            <option value="bahan">ဗဟန်း</option>
-                            <option value="yankin">ရန်ကင်း</option>
-                            <option value="mayangone">မရမ်းကုန်း</option>
-                            <option value="thingangyun">သင်္ဃန်းကျွန်း</option>
+                    <div class="md:col-span-2">
+                        <label for="request-township" class="mb-1 block text-sm font-medium text-gray-700">Township</label>
+                        <select id="request-township" name="township" class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200">
+                            <option value="">All townships</option>
+                            @foreach ($townships as $township)
+                                <option value="{{ $township->id }}" @selected((string) request('township') === (string) $township->id)>{{ $township->name }}</option>
+                            @endforeach
                         </select>
                     </div>
-                    <div>
-                        <select class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200 hover:border-green-400 shadow-sm">
-                            <option value="">သင်ကြားမှုပုံစံ အားလုံး</option>
-                            <option value="onsite">အိမ်တိုင်ရာရောက် (On-site)</option>
-                            <option value="online">Online Class</option>
-                            <option value="both">နှစ်မျိုးလုံး</option>
+                    <div class="md:col-span-2">
+                        <label for="request-mode" class="mb-1 block text-sm font-medium text-gray-700">Teaching mode</label>
+                        <select id="request-mode" name="mode" class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200">
+                            <option value="">All modes</option>
+                            <option value="onsite" @selected(request('mode') === 'onsite')>On-site</option>
+                            <option value="online" @selected(request('mode') === 'online')>Online</option>
                         </select>
                     </div>
-                    <div>
-                        <button class="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                            ရှာဖွေရန်
+                    <div class="flex gap-3 md:col-span-12">
+                        <button type="submit" class="rounded-lg bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700">
+                            Search requests
                         </button>
+                        @if (request()->hasAny(['search', 'subject', 'township', 'mode']))
+                            <a href="{{ route('admin.teacher_request_list') }}" class="rounded-lg bg-gray-100 px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-200">
+                                Clear filters
+                            </a>
+                        @endif
                     </div>
                 </div>
-            </div>
+            </form>
 
-            <div class="bg-white shadow-lg rounded-2xl overflow-hidden border border-gray-100">
+            @if (session('success'))
+                <div class="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800" role="status">
+                    {{ session('success') }}
+                </div>
+            @endif
+            @if ($errors->has('request'))
+                <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+                    {{ $errors->first('request') }}
+                </div>
+            @endif
+
+            <div class="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-lg">
                 <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gradient-to-r from-gray-50 to-gray-100">
+                    <thead class="bg-gray-50">
                         <tr>
-                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">မိဘအမည်</th>
-                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">လိုအပ်သည့် ဘာသာရပ် / မြို့နယ်</th>
-                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">သင်ကြားမှုပုံစံ</th>
-                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">တောင်းဆိုသည့်ရက်စွဲ</th>
-                            <th class="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">လုပ်ဆောင်ချက်</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Parent</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Tutoring request</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Teacher selection</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Schedule</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Submitted</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Attachment</th>
+                            <th class="px-5 py-4 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Action</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        <tr class="hover:bg-green-50 transition-colors duration-200">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <div class="h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-lg shadow-sm">
-                                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                        </svg>
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse ($teacherRequests as $teacherRequest)
+                            <tr class="align-top hover:bg-green-50">
+                                <td class="min-w-48 px-5 py-4">
+                                    <div class="font-semibold text-gray-900">{{ $teacherRequest->name }}</div>
+                                    <div class="mt-1 text-sm text-gray-600">{{ $teacherRequest->phone }}</div>
+                                    <div class="text-sm text-gray-500">{{ $teacherRequest->email }}</div>
+                                </td>
+                                <td class="min-w-56 px-5 py-4 text-sm text-gray-700">
+                                    <div class="font-semibold text-gray-900">{{ $teacherRequest->subject_name ?? $teacherRequest->subject }}</div>
+                                    <div>{{ $teacherRequest->class_name ?? $teacherRequest->class }}</div>
+                                    <div class="mt-1 text-gray-500">
+                                        {{ collect([$teacherRequest->township_name, $teacherRequest->city_name])->filter()->join(', ') ?: 'Location not available' }}
                                     </div>
-                                    <div class="ml-4">
-                                        <div class="text-sm font-medium text-gray-900">ဦးခင်မောင်</div>
-                                        <div class="text-sm text-gray-500">09-123456789</div>
+                                    <details class="mt-2">
+                                        <summary class="cursor-pointer text-xs font-semibold text-green-700">More details</summary>
+                                        <dl class="mt-2 space-y-1 text-xs text-gray-600">
+                                            <div><dt class="inline font-semibold">Student(s):</dt> <dd class="inline">{{ $teacherRequest->student_count }}</dd></div>
+                                            <div><dt class="inline font-semibold">Student gender:</dt> <dd class="inline">{{ ucfirst($teacherRequest->gender) }}</dd></div>
+                                            <div><dt class="inline font-semibold">Preferred teacher:</dt> <dd class="inline">{{ $teacherRequest->preferred_teacher ?: 'Not specified' }}</dd></div>
+                                            <div><dt class="inline font-semibold">Budget:</dt> <dd class="inline">{{ $teacherRequest->budget ?: 'Not specified' }}</dd></div>
+                                            <div><dt class="inline font-semibold">Address:</dt> <dd class="inline">{{ $teacherRequest->address }}</dd></div>
+                                            @if ($teacherRequest->notes)
+                                                <div><dt class="inline font-semibold">Notes:</dt> <dd class="inline">{{ $teacherRequest->notes }}</dd></div>
+                                            @endif
+                                        </dl>
+                                    </details>
+                                </td>
+                                <td class="min-w-40 px-5 py-4 text-sm text-gray-700">
+                                    <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $teacherRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-800' : ($teacherRequest->teacher_response_status === 'declined' ? 'bg-red-100 text-red-800' : ($teacherRequest->teacher_response_status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-700')) }}">
+                                        {{ match ($teacherRequest->teacher_response_status) {
+                                            'pending' => 'Awaiting teacher',
+                                            'accepted' => 'Accepted',
+                                            'declined' => 'Declined',
+                                            default => 'Not selected',
+                                        } }}
+                                    </span>
+                                    @if ($teacherRequest->selected_teacher_name)
+                                        <div class="mt-2 text-gray-600">{{ $teacherRequest->selected_teacher_name }}</div>
+                                    @endif
+                                </td>
+                                <td class="min-w-40 px-5 py-4 text-sm text-gray-700">
+                                    <span class="inline-flex rounded-md px-2 py-1 text-xs font-semibold {{ $teacherRequest->teaching_mode === 'online' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700' }}">
+                                        {{ $teacherRequest->teaching_mode === 'online' ? 'Online' : 'On-site' }}
+                                    </span>
+                                    <div class="mt-2">{{ $teacherRequest->teaching_days }}</div>
+                                    <div class="text-gray-500">{{ $teacherRequest->teaching_time }}</div>
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
+                                    {{ $teacherRequest->created_at?->format('Y-m-d H:i') ?? '—' }}
+                                    <div class="mt-2">
+                                        <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $teacherRequest->status === 'approved' ? 'bg-green-100 text-green-800' : ($teacherRequest->status === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
+                                            {{ ucfirst($teacherRequest->status) }}
+                                        </span>
                                     </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="text-sm text-gray-900">ဆယ်တန်း ရူပဗေဒ (Physics)</div>
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">ကမာရွတ်</span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex space-x-2">
-                                    <span class="px-2 py-1 text-xs font-medium rounded-md bg-green-100 text-green-700">အိမ်တိုင်ရာရောက်</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                2024-07-10
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                                <a href="{{ route('parent.teacher_request', ['id' => 1]) }}" class="inline-flex items-center px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    View
-                                </a>
-                                <button wire:click="approve(1)" class="inline-flex items-center px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Approve
-                                </button>
-                                <button wire:click="reject(1)" class="inline-flex items-center px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Reject
-                                </button>
-                            </td>
-                        </tr>
-                        <tr class="hover:bg-green-50 transition-colors duration-200">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <div class="h-12 w-12 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-bold text-lg shadow-sm">
-                                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                        </svg>
-                                    </div>
-                                    <div class="ml-4">
-                                        <div class="text-sm font-medium text-gray-900">ဒေါ်မြင့်ကြည်</div>
-                                        <div class="text-sm text-gray-500">09-987654321</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="text-sm text-gray-900">ဆယ်တန်း သင်္ချာ (Mathematics)</div>
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">ရန်ကင်း</span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex space-x-2">
-                                    <span class="px-2 py-1 text-xs font-medium rounded-md bg-blue-100 text-blue-700">Online Class</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                2024-07-09
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                                <a href="{{ route('parent.teacher_request', ['id' => 2]) }}" class="inline-flex items-center px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    View
-                                </a>
-                                <button wire:click="approve(2)" class="inline-flex items-center px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Approve
-                                </button>
-                                <button wire:click="reject(2)" class="inline-flex items-center px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Reject
-                                </button>
-                            </td>
-                        </tr>
-                        <tr class="hover:bg-green-50 transition-colors duration-200">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <div class="h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-lg shadow-sm">
-                                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                        </svg>
-                                    </div>
-                                    <div class="ml-4">
-                                        <div class="text-sm font-medium text-gray-900">ဦးဇော်ဝင်း</div>
-                                        <div class="text-sm text-gray-500">09-555555555</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="text-sm text-gray-900">ဆယ်တန်း အင်္ဂလိပ်စာ (English)</div>
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">ဗဟန်း</span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex space-x-2">
-                                    <span class="px-2 py-1 text-xs font-medium rounded-md bg-green-100 text-green-700">အိမ်တိုင်ရာရောက်</span>
-                                    <span class="px-2 py-1 text-xs font-medium rounded-md bg-blue-100 text-blue-700">Online Class</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                2024-07-08
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                                <a href="{{ route('parent.teacher_request', ['id' => 3]) }}" class="inline-flex items-center px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    View
-                                </a>
-                                <button wire:click="approve(3)" class="inline-flex items-center px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Approve
-                                </button>
-                                <button wire:click="reject(3)" class="inline-flex items-center px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg">
-                                    Reject
-                                </button>
-                            </td>
-                        </tr>
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4 text-sm">
+                                    @if ($teacherRequest->attachment)
+                                        <a href="{{ route('admin.teacher_requests.attachment', $teacherRequest) }}" class="font-semibold text-green-700 underline hover:text-green-900">
+                                            Download file
+                                        </a>
+                                    @else
+                                        <span class="text-gray-400">None</span>
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4 text-right text-sm">
+                                    @if ($teacherRequest->status === 'pending')
+                                        <form method="POST" action="{{ route('admin.teacher_requests.approve', $teacherRequest) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700">
+                                                Approve
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="text-gray-400">—</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="px-5 py-12 text-center">
+                                    <p class="font-semibold text-gray-700">No teacher requests found.</p>
+                                    <p class="mt-1 text-sm text-gray-500">Submitted requests will appear here.</p>
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
+
+            @if ($teacherRequests->hasPages())
+                <div class="mt-6">
+                    {{ $teacherRequests->links() }}
+                </div>
+            @endif
         </div>
-    </div>
+    </main>
     @include('partials.footer')
 </body>
 </html>

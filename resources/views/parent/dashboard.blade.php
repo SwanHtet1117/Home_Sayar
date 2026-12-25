@@ -40,6 +40,11 @@
                     </div>
                 </div>
             @endif
+            @if (session('status'))
+                <div class="mb-6 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 shadow-sm" role="status" aria-live="polite">
+                    {{ session('status') }}
+                </div>
+            @endif
 
             <!-- Statistics Cards -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -48,7 +53,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <p class="text-sm font-medium text-gray-500">စုစုပေါင်း တောင်းဆိုမှုများ</p>
-                            <p class="text-3xl font-bold text-gray-800 mt-2">5</p>
+                            <p class="text-3xl font-bold text-gray-800 mt-2">{{ $totalRequests }}</p>
                         </div>
                         <div class="h-14 w-14 rounded-full bg-blue-100 flex items-center justify-center">
                             <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -62,12 +67,12 @@
                     </div>
                 </div>
 
-                <!-- Matched Teachers -->
+                <!-- Requests ready for teacher matching -->
                 <div class="bg-white shadow-lg rounded-2xl p-6 border border-gray-100 hover:shadow-xl transition-shadow duration-300">
                     <div class="flex items-center justify-between">
                         <div>
-                            <p class="text-sm font-medium text-gray-500">ကိုက်ညီသော ဆရာများ</p>
-                            <p class="text-3xl font-bold text-gray-800 mt-2">12</p>
+                            <p class="text-sm font-medium text-gray-500">Approved requests</p>
+                            <p class="text-3xl font-bold text-gray-800 mt-2">{{ $approvedRequests }}</p>
                         </div>
                         <div class="h-14 w-14 rounded-full bg-green-100 flex items-center justify-center">
                             <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -76,8 +81,8 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-center text-sm">
-                        <span class="text-green-600 font-semibold">ရရှိပြီး</span>
-                        <span class="text-gray-500 ml-2">ဆရာများ</span>
+                        <span class="text-green-600 font-semibold">Ready</span>
+                        <span class="text-gray-500 ml-2">to find teachers</span>
                     </div>
                 </div>
 
@@ -86,7 +91,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <p class="text-sm font-medium text-gray-500">ဆက်လက် လုပ်ဆောင်ဆဲ</p>
-                            <p class="text-3xl font-bold text-gray-800 mt-2">2</p>
+                            <p class="text-3xl font-bold text-gray-800 mt-2">{{ $pendingRequests }}</p>
                         </div>
                         <div class="h-14 w-14 rounded-full bg-yellow-100 flex items-center justify-center">
                             <svg class="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -164,16 +169,20 @@
                                 <p class="text-xs text-gray-500">Request Teacher</p>
                             </div>
                         </a>
-                        <a href="{{ route('parent.teacher.acceptance.confirm') }}" class="flex items-center p-4 bg-red-50 rounded-xl hover:bg-red-100 transition-colors duration-200">
-                            <div class="h-10 w-10 rounded-full bg-red-500 flex items-center justify-center mr-3">
+                        <a href="{{ route('parent.teacher.acceptance.confirm') }}" class="group flex items-center rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 via-white to-cyan-50 p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
+                            <div class="mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 shadow-sm transition group-hover:bg-blue-700">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-2M9 5a2 2 0 012-2h2a2 2 0 012 2v2H9V5z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 14 2 2 4-4"></path>
                                 </svg>
                             </div>
-                            <div>
+                            <div class="min-w-0 flex-1">
                                 <p class="text-sm font-semibold text-gray-800">ဆရာ လက်ခံမှု</p>
-                                <p class="text-xs text-gray-500">Acceptance Confirm</p>
+                                <p class="text-xs text-blue-700">Teacher Request Status</p>
                             </div>
+                            <svg class="ml-2 h-4 w-4 shrink-0 text-blue-600 transition group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
                         </a>
                         <a href="/parent/teacher/rating" class="flex items-center p-4 bg-yellow-50 rounded-xl hover:bg-yellow-100 transition-colors duration-200">
                             <div class="h-10 w-10 rounded-full bg-yellow-500 flex items-center justify-center mr-3">
@@ -246,57 +255,37 @@
 
                 <!-- Recent Activity -->
                 <div class="bg-white shadow-lg rounded-2xl p-6 border border-gray-100">
-                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
-                        <svg class="w-5 h-5 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        လတ်တလော လုပ်ဆောင်ချက်များ
-                    </h3>
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">Recent Activity</h3>
                     <div class="space-y-4">
-                        <div class="flex items-start">
-                            <div class="h-8 w-8 rounded-full bg-green-100 flex items-center justify-center mr-3 mt-0.5">
-                                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                </svg>
+                        @forelse ($recentTeacherActivities as $activityRequest)
+                            @php
+                                $activitySubject = $activityRequest->subject_name ?? $activityRequest->subject;
+                                $activityTeacher = $activityRequest->selected_teacher_name ?: 'your selected teacher';
+                                $activityAt = $activityRequest->teacher_responded_at
+                                    ?? ($activityRequest->selected_teacher_profile_id ? $activityRequest->updated_at : $activityRequest->created_at);
+                            @endphp
+                            <div class="flex items-start">
+                                <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $activityRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-600' : ($activityRequest->teacher_response_status === 'declined' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600') }}">
+                                    <span class="text-sm font-bold" aria-hidden="true">{{ $activityRequest->teacher_response_status === 'accepted' ? '✓' : ($activityRequest->teacher_response_status === 'declined' ? '!' : '•') }}</span>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm text-gray-800">
+                                        @if ($activityRequest->teacher_response_status === 'accepted')
+                                            {{ $activityTeacher }} accepted your {{ $activitySubject }} request.
+                                        @elseif ($activityRequest->teacher_response_status === 'declined')
+                                            {{ $activityTeacher }} declined your {{ $activitySubject }} request.
+                                        @elseif ($activityRequest->teacher_response_status === 'pending')
+                                            Waiting for {{ $activityTeacher }} to respond to your {{ $activitySubject }} request.
+                                        @else
+                                            You submitted a request for {{ $activitySubject }}.
+                                        @endif
+                                    </p>
+                                    <p class="text-xs text-gray-500">{{ $activityAt?->diffForHumans() ?? '—' }}</p>
+                                </div>
                             </div>
-                            <div class="flex-1">
-                                <p class="text-sm text-gray-800">ဆရာ ဦးမင်းသူ နှင့် ဆက်သွယ်ပြီး</p>
-                                <p class="text-xs text-gray-500">၅ မိနစ် အကြာက</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start">
-                            <div class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center mr-3 mt-0.5">
-                                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
-                                </svg>
-                            </div>
-                            <div class="flex-1">
-                                <p class="text-sm text-gray-800">ဆရာ တောင်းဆိုမှု ပြုလုပ်ပြီး</p>
-                                <p class="text-xs text-gray-500">၁ နာရီ အကြာက</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start">
-                            <div class="h-8 w-8 rounded-full bg-yellow-100 flex items-center justify-center mr-3 mt-0.5">
-                                <svg class="w-4 h-4 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                                </svg>
-                            </div>
-                            <div class="flex-1">
-                                <p class="text-sm text-gray-800">ဆရာ ရှာဖွေမှု ပြုလုပ်ပြီး</p>
-                                <p class="text-xs text-gray-500">၃ နာရီ အကြာက</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start">
-                            <div class="h-8 w-8 rounded-full bg-purple-100 flex items-center justify-center mr-3 mt-0.5">
-                                <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                </svg>
-                            </div>
-                            <div class="flex-1">
-                                <p class="text-sm text-gray-800">ပရိုဖိုင်း အချက်အလက် ပြင်ဆင်ပြီး</p>
-                                <p class="text-xs text-gray-500">၁ ရက် အကြာက</p>
-                            </div>
-                        </div>
+                        @empty
+                            <p class="py-4 text-sm text-gray-500">No recent teacher request activity.</p>
+                        @endforelse
                     </div>
                 </div>
             </div>
@@ -305,49 +294,68 @@
             <div class="bg-white shadow-lg rounded-2xl overflow-hidden border border-gray-100 mb-8">
                 <div class="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-4 flex items-center justify-between">
                     <h3 class="text-xl font-bold text-white">လတ်တလော တောင်းဆိုမှုများ</h3>
-                    <a href="/parent/profile" class="text-white text-sm hover:underline">အသစ်ထပ်ထည့်ရန် →</a>
+                    <a href="{{ route('parent.teacher_request') }}" class="text-white text-sm hover:underline">အသစ်ထပ်ထည့်ရန် →</a>
                 </div>
                 <div class="p-6">
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead>
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">ဘာသာရပ်</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">မြို့နယ်</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">ဘာသာရပ် / အတန်း</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">မြို့ / မြို့နယ်</th>
                                 <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">သင်ကြားမှုပုံစံ</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">အခြေအနေ</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Request status</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Teacher response</th>
+                                <th class="px-6 py-3 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">ဆရာရှာရန်</th>
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200">
-                            <tr class="hover:bg-green-50 transition-colors duration-200">
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">ရူပဗေဒ</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">ကမာရွတ်</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">အိမ်တိုင်ရာရောက်</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                                        ✓ ဆက်သွယ်ပြီး
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr class="hover:bg-green-50 transition-colors duration-200">
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">သင်္ချာ</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">ရန်ကင်း</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Online Class</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                        စောင့်ဆိုင်းနေသည်
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr class="hover:bg-green-50 transition-colors duration-200">
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">အင်္ဂလိပ်စာ</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">ဗဟန်း</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">နှစ်မျိုးလုံး</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                                        ပယ်ဖျက်ပြီး
-                                    </span>
-                                </td>
-                            </tr>
+                            @forelse ($recentTeacherRequests as $teacherRequest)
+                                <tr class="hover:bg-green-50 transition-colors duration-200">
+                                    <td class="px-6 py-4 text-sm text-gray-700">
+                                        <div class="font-medium text-gray-900">{{ $teacherRequest->subject_name ?? $teacherRequest->subject }}</div>
+                                        <div class="text-gray-500">{{ $teacherRequest->class_name ?? $teacherRequest->class }}</div>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-gray-500">
+                                        {{ collect([$teacherRequest->city_name, $teacherRequest->township_name])->filter()->join(', ') ?: '—' }}
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        {{ $teacherRequest->teaching_mode === 'online' ? 'Online' : 'အိမ်တိုင်ရာရောက်' }}
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold {{ $teacherRequest->status === 'approved' ? 'bg-green-100 text-green-800' : ($teacherRequest->status === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
+                                            {{ $teacherRequest->status === 'pending' ? 'စောင့်ဆိုင်းနေသည်' : ucfirst($teacherRequest->status) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold {{ $teacherRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-800' : ($teacherRequest->teacher_response_status === 'declined' ? 'bg-red-100 text-red-800' : ($teacherRequest->teacher_response_status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-700')) }}">
+                                            {{ match ($teacherRequest->teacher_response_status) {
+                                                'pending' => 'Awaiting teacher',
+                                                'accepted' => 'Accepted',
+                                                'declined' => 'Declined',
+                                                default => 'Not selected',
+                                            } }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                        @if ($teacherRequest->status === 'approved')
+                                            <a href="{{ route('parent.teacher_requests.matches', $teacherRequest->id) }}" class="font-semibold text-green-700 underline hover:text-green-900">
+                                                Find teachers
+                                            </a>
+                                        @elseif ($teacherRequest->status === 'rejected')
+                                            <span class="text-red-700">Not approved</span>
+                                        @else
+                                            <span class="text-yellow-700">Awaiting admin approval</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="px-6 py-8 text-center text-sm text-gray-500">
+                                        တင်ပြထားသော ဆရာတောင်းဆိုမှု မရှိသေးပါ။
+                                        <a href="{{ route('parent.teacher_request') }}" class="ml-1 font-semibold text-green-700 hover:underline">တောင်းဆိုမှု အသစ်တင်ရန်</a>
+                                    </td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>

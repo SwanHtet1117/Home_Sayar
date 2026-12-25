@@ -145,6 +145,7 @@ class LoginTest extends TestCase
 
         $response->assertRedirect(route('login'));
         $this->assertGuest();
+        $this->get(route('login'))->assertOk();
     }
 
     public function test_account_menu_contains_password_settings(): void

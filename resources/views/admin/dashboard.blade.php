@@ -248,7 +248,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <p class="text-sm font-medium text-gray-500">ဆရာ တောင်းဆိုမှုများ</p>
-                            <p class="text-2xl font-bold text-gray-800 mt-2">45</p>
+                            <p class="text-2xl font-bold text-gray-800 mt-2">{{ number_format($totalTeacherRequests) }}</p>
                         </div>
                         <div class="h-12 w-12 rounded-full bg-purple-100 flex items-center justify-center">
                             <svg class="w-7 h-7 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -257,8 +257,8 @@
                         </div>
                     </div>
                     <div class="mt-3 flex items-center text-sm">
-                        <span class="text-purple-600 font-semibold">+5</span>
-                        <span class="text-gray-500 ml-2">ယနေ့</span>
+                        <span class="text-purple-600 font-semibold">{{ number_format($pendingTeacherRequests) }}</span>
+                        <span class="text-gray-500 ml-2">စောင့်ဆိုင်းနေသည်</span>
                     </div>
                 </div>
 
@@ -323,26 +323,15 @@
                                 <p class="text-xs text-gray-500">Teacher List</p>
                             </div>
                         </a>
-                        <a href="/admin/teacher_verification" class="dashboard-action flex items-center p-4 rounded-xl">
-                            <div class="h-10 w-10 rounded-full bg-yellow-500 flex items-center justify-center mr-3">
+                        <a href="{{ route('admin.teacher_request_list') }}" class="dashboard-action flex items-center p-4 rounded-xl">
+                            <div class="h-10 w-10 rounded-full bg-indigo-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 12h6m-6 4h6"></path>
                                 </svg>
                             </div>
                             <div>
-                                <p class="text-sm font-semibold text-gray-800">ဆရာ စစ်ဆေးရန်</p>
-                                <p class="text-xs text-gray-500">Verification</p>
-                            </div>
-                        </a>
-                        <a href="/admin/teacher_request_list" class="dashboard-action flex items-center p-4 rounded-xl">
-                            <div class="h-10 w-10 rounded-full bg-purple-500 flex items-center justify-center mr-3">
-                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
-                                </svg>
-                            </div>
-                            <div>
-                                <p class="text-sm font-semibold text-gray-800">တောင်းဆိုမှုများ</p>
-                                <p class="text-xs text-gray-500">Requests</p>
+                                <p class="text-sm font-semibold text-gray-800">ဆရာ တောင်းဆိုမှု အခြေအနေ</p>
+                                <p class="text-xs text-gray-500">Teacher Request Status</p>
                             </div>
                         </a>
                         <a href="/admin/payment-verification-list" class="dashboard-action flex items-center p-4 rounded-xl">
@@ -406,60 +395,101 @@
 
                 <!-- Recent Activity -->
                 <div class="dashboard-panel bg-white p-6">
-                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
-                        <svg class="w-5 h-5 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        လတ်တလော လုပ်ဆောင်ချက်များ
-                    </h3>
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">Recent Activity</h3>
                     <div class="dashboard-activity-list space-y-4">
-                        <div class="flex items-start">
-                            <div class="h-8 w-8 rounded-full bg-green-100 flex items-center justify-center mr-3 mt-0.5">
-                                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                </svg>
+                        @forelse ($recentTeacherRequests as $activityRequest)
+                            @php
+                                $teacherResponse = match ($activityRequest->teacher_response_status) {
+                                    'pending' => 'Awaiting teacher response',
+                                    'accepted' => 'Teacher accepted',
+                                    'declined' => 'Teacher declined',
+                                    default => 'No teacher selected',
+                                };
+                            @endphp
+                            <div class="flex items-start">
+                                <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2m-3 7h3m-3 4h3"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm text-gray-800">Parent request submitted by {{ $activityRequest->name }}.</p>
+                                    <p class="text-xs text-gray-600">
+                                        {{ $activityRequest->subject_name ?? $activityRequest->subject }} ·
+                                        {{ $activityRequest->class_name ?? $activityRequest->class }} ·
+                                        {{ $teacherResponse }}
+                                        @if ($activityRequest->selected_teacher_name)
+                                            ({{ $activityRequest->selected_teacher_name }})
+                                        @endif
+                                    </p>
+                                    <p class="text-xs text-gray-500">{{ $activityRequest->created_at?->diffForHumans() ?? '—' }}</p>
+                                </div>
                             </div>
-                            <div class="flex-1">
-                                <p class="text-sm text-gray-800">ဆရာ ဦးမင်းသူ အတည်ပြုပြီး</p>
-                                <p class="text-xs text-gray-500">၅ မိနစ် အကြာက</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start">
-                            <div class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center mr-3 mt-0.5">
-                                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
-                                </svg>
-                            </div>
-                            <div class="flex-1">
-                                <p class="text-sm text-gray-800">မိဘ ဦးခင်မောင် ပရိုဖိုင်းဖန်တီးပြီး</p>
-                                <p class="text-xs text-gray-500">၁၅ မိနစ် အကြာက</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start">
-                            <div class="h-8 w-8 rounded-full bg-yellow-100 flex items-center justify-center mr-3 mt-0.5">
-                                <svg class="w-4 h-4 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                            </div>
-                            <div class="flex-1">
-                                <p class="text-sm text-gray-800">ဆရာ ဒေါ်သီရိမောင် စစ်ဆေးရန် လိုအပ်</p>
-                                <p class="text-xs text-gray-500">၃၀ မိနစ် အကြာက</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start">
-                            <div class="h-8 w-8 rounded-full bg-purple-100 flex items-center justify-center mr-3 mt-0.5">
-                                <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
-                                </svg>
-                            </div>
-                            <div class="flex-1">
-                                <p class="text-sm text-gray-800">ဆရာ တောင်းဆိုမှု ရရှိပြီး</p>
-                                <p class="text-xs text-gray-500">၁ နာရီ အကြာက</p>
-                            </div>
-                        </div>
+                        @empty
+                            <p class="py-4 text-sm text-gray-500">No recent teacher request activity.</p>
+                        @endforelse
                     </div>
                 </div>
-            </div>    
+            </div>
+
+            <!-- Recent Teacher Requests Table -->
+            <div class="dashboard-table mb-8 overflow-hidden bg-white">
+                <div class="bg-gradient-to-r from-purple-500 to-indigo-600 px-6 py-4 flex items-center justify-between">
+                    <h3 class="text-xl font-bold text-white">လတ်တလော ဆရာတောင်းဆိုမှုများ</h3>
+                    <a href="{{ route('admin.teacher_request_list') }}" class="text-white text-sm hover:underline">အားလုံးကြည့်ရန် →</a>
+                </div>
+                <div class="dashboard-table-wrap p-4 sm:p-6">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">မိဘ</th>
+                                <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">လိုအပ်ချက်</th>
+                                <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">နေရာ</th>
+                                <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">သင်ကြားမှုပုံစံ</th>
+                                <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">တင်ပြသည့်ရက်</th>
+                                <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">ဖိုင်</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @forelse ($recentTeacherRequests as $teacherRequest)
+                                <tr class="align-top hover:bg-green-50">
+                                    <td class="px-5 py-4 text-sm">
+                                        <div class="font-semibold text-gray-900">{{ $teacherRequest->name }}</div>
+                                        <div class="text-gray-500">{{ $teacherRequest->phone }}</div>
+                                    </td>
+                                    <td class="px-5 py-4 text-sm">
+                                        <div class="font-medium text-gray-900">{{ $teacherRequest->subject_name ?? $teacherRequest->subject }}</div>
+                                        <div class="text-gray-500">{{ $teacherRequest->class_name ?? $teacherRequest->class }}</div>
+                                    </td>
+                                    <td class="px-5 py-4 text-sm text-gray-600">
+                                        {{ collect([$teacherRequest->township_name, $teacherRequest->city_name])->filter()->join(', ') ?: '—' }}
+                                    </td>
+                                    <td class="px-5 py-4 text-sm text-gray-600">
+                                        {{ $teacherRequest->teaching_mode === 'online' ? 'Online' : 'အိမ်တိုင်ရာရောက်' }}
+                                    </td>
+                                    <td class="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
+                                        {{ $teacherRequest->created_at?->format('Y-m-d H:i') ?? '—' }}
+                                        <div class="mt-1 text-xs">{{ ucfirst($teacherRequest->status) }}</div>
+                                    </td>
+                                    <td class="whitespace-nowrap px-5 py-4 text-sm">
+                                        @if ($teacherRequest->attachment)
+                                            <a href="{{ route('admin.teacher_requests.attachment', $teacherRequest) }}" class="font-semibold text-green-700 underline hover:text-green-900">Download</a>
+                                        @else
+                                            <span class="text-gray-400">—</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="px-5 py-10 text-center text-sm text-gray-500">
+                                        ဆရာတောင်းဆိုမှု မရှိသေးပါ။
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
 
             <!-- Recent Teachers Table -->
             <div class="dashboard-table overflow-hidden bg-white">
