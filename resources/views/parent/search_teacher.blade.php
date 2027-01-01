@@ -163,11 +163,39 @@
                                             {{ collect($teacher->teaching_modes)->map(fn ($mode) => $mode === 'onsite' ? 'အိမ်တိုင်ရာရောက်' : 'Online')->join(' နှင့် ') }}
                                         @endif
                                     </p>
-                                    <p class="text-sm text-emerald-700"><span class="font-semibold">သင်တန်းကြေး - </span>
-                                    @if ($teacher->fees)
-                                        <span class="font-semibold text-emerald-700 font-lg bg-green-100 px-2 py-1 rounded">{{ $teacher->fees }}</span>
-                                    @endif
-                                    </p>
+                                    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <h3 class="text-sm font-bold text-emerald-900">Monthly training fees</h3>
+                                            <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800">Negotiable by request</span>
+                                        </div>
+                                        @if ($teacher->display_training_fee_rates->isNotEmpty())
+                                            <ul class="mt-3 space-y-2">
+                                                @foreach ($teacher->display_training_fee_rates as $feeRate)
+                                                    <li class="rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm text-gray-700">
+                                                        <p class="font-semibold text-gray-900">{{ $feeRate->subject->name }} · {{ $feeRate->schoolClass->name }}</p>
+                                                        <p class="mt-0.5 text-xs text-gray-600">
+                                                            {{ $feeRate->teaching_mode ? ucfirst($feeRate->teaching_mode) : 'All modes' }} ·
+                                                            {{ number_format((float) $feeRate->hours_per_day, 2) }} hr/day ·
+                                                            {{ $feeRate->student_count }} {{ Str::plural('student', $feeRate->student_count) }}
+                                                        </p>
+                                                        <p class="mt-1 font-semibold text-emerald-800">
+                                                            {{ number_format((float) $feeRate->monthly_fee, 2) }} MMK/month
+                                                            <span class="ml-1 text-xs font-medium text-gray-500">
+                                                                · {{ match ($feeRate->rate_type) {
+                                                                    'admin_override' => 'Admin-set teacher rate',
+                                                                    'default' => $feeRate->teacher_level ? 'Admin default · '.$feeRate->teacher_level->name : 'Admin default',
+                                                                    default => 'Teacher rate',
+                                                                } }}
+                                                            </span>
+                                                        </p>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        @else
+                                            <p class="mt-2 text-sm text-gray-700">The monthly amount is negotiated for each request based on subject, class, teaching mode, hours, and student count.</p>
+                                        @endif
+                                        <p class="mt-2 text-xs text-gray-600">The admin can help negotiate and confirm the final fee after you submit a request.</p>
+                                    </div>
                                 </div>
                             </div>
                             <div class="mt-6 border-t border-gray-100 pt-4">

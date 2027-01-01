@@ -274,8 +274,9 @@
                                 </svg>
                                 သင်တန်းကြေး
                             </h4>
-                            <p class="text-2xl font-bold text-green-600">{{ $profile?->fees ?: 'Not provided' }}</p>
-                            <p class="text-xs text-gray-500">{{ $profile?->fees ? 'တစ်လလျှင်' : '' }}</p>
+                            <p class="text-2xl font-bold text-green-600">Negotiable</p>
+                            <p class="mt-1 text-xs text-gray-500">Agreed for each training request with admin assistance.</p>
+                            <a href="{{ route('teacher.training-fees.index') }}" class="mt-2 inline-flex text-sm font-semibold text-green-700 underline hover:text-green-900">Manage my fee rules</a>
                         </div>
 
                         <!-- Contact Information -->

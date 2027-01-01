@@ -10,18 +10,19 @@ use App\Models\TeacherRequest;
 use App\Models\TeacherRequestResubmission;
 use App\Models\User;
 use App\Notifications\ParentDepositNotification;
-use App\Notifications\TeacherRequestSubmittedNotification;
 use App\Notifications\TeacherRequestResubmittedNotification;
 use App\Notifications\TeacherRequestSelectedNotification;
+use App\Notifications\TeacherRequestSubmittedNotification;
 use App\Notifications\TeacherSelectionStatusNotification;
+use App\Services\TrainingFeeResolver;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -110,6 +111,8 @@ class TeacherRequestController extends Controller
             'preferred_teacher' => ['nullable', 'string', 'max:255'],
             'requested_teacher_profile_id' => ['nullable', 'integer', 'exists:teacher_profiles,id'],
             'budget' => ['nullable', 'string', 'max:255'],
+            'hours_per_day' => ['required', 'numeric', 'gt:0', 'max:16', 'decimal:0,2'],
+            'parent_proposed_monthly_fee' => ['nullable', 'numeric', 'gt:0', 'max:9999999999.99', 'decimal:0,2'],
             'teaching_days' => ['required', 'string', 'max:255'],
             'teaching_time' => ['required', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -127,6 +130,12 @@ class TeacherRequestController extends Controller
         $resubmittedAt = now();
 
         DB::transaction(function () use ($teacherRequest, $user, $previousTeacher, $validated, $resubmittedAt): void {
+            $feeQuote = app(TrainingFeeResolver::class)->resolve($validated, $previousTeacher);
+            $agreedFee = $validated['parent_proposed_monthly_fee'] ?? $feeQuote['amount'] ?? null;
+            $feeSnapshot = $feeQuote['snapshot'] ?? [];
+            $feeSnapshot['parent_proposed_monthly_fee'] = $validated['parent_proposed_monthly_fee'] ?? null;
+            $feeSnapshot['agreed_monthly_fee'] = $agreedFee;
+
             $teacherRequest->update([
                 ...$validated,
                 'email' => $validated['email'] ?? $user->email,
@@ -136,6 +145,12 @@ class TeacherRequestController extends Controller
                 'teacher_decline_comment' => null,
                 'resubmitted_at' => $resubmittedAt,
                 'training_code' => null,
+                'teacher_quote_monthly_fee' => $feeQuote['amount'] ?? null,
+                'teacher_proposed_monthly_fee' => null,
+                'agreed_monthly_fee' => $agreedFee,
+                'fee_snapshot' => $feeSnapshot,
+                'fee_agreed_by' => null,
+                'fee_agreed_at' => $agreedFee === null ? null : now(),
             ]);
         });
         $teacherRequest->refresh();
@@ -159,6 +174,12 @@ class TeacherRequestController extends Controller
                     'address',
                     'preferred_teacher',
                     'budget',
+                    'hours_per_day',
+                    'parent_proposed_monthly_fee',
+                    'teacher_quote_monthly_fee',
+                    'teacher_proposed_monthly_fee',
+                    'agreed_monthly_fee',
+                    'fee_snapshot',
                     'teaching_days',
                     'teaching_time',
                     'notes',
@@ -301,11 +322,22 @@ class TeacherRequestController extends Controller
                 ]);
             }
 
+            $feeQuote = app(TrainingFeeResolver::class)->resolve($lockedRequest->toArray(), $teacher);
+            $agreedFee = $lockedRequest->parent_proposed_monthly_fee ?? $feeQuote['amount'] ?? null;
+            $feeSnapshot = $feeQuote['snapshot'] ?? [];
+            $feeSnapshot['parent_proposed_monthly_fee'] = $lockedRequest->parent_proposed_monthly_fee;
+            $feeSnapshot['agreed_monthly_fee'] = $agreedFee;
+
             $lockedRequest->update([
                 'selected_teacher_profile_id' => $teacher->id,
                 'teacher_response_status' => 'pending',
                 'teacher_responded_at' => null,
                 'resubmitted_at' => null,
+                'teacher_quote_monthly_fee' => $feeQuote['amount'] ?? null,
+                'agreed_monthly_fee' => $agreedFee,
+                'fee_snapshot' => $feeSnapshot,
+                'fee_agreed_by' => null,
+                'fee_agreed_at' => $agreedFee === null ? null : now(),
             ]);
 
             return $lockedRequest->fresh(['user']);
@@ -578,7 +610,16 @@ class TeacherRequestController extends Controller
 
     public function acceptTeacherRequest(Request $request, TeacherRequest $teacherRequest): RedirectResponse
     {
-        return $this->respondToTeacherRequest($request, $teacherRequest, 'accepted');
+        $validated = $request->validate([
+            'teacher_proposed_monthly_fee' => ['nullable', 'numeric', 'gt:0', 'max:9999999999.99', 'decimal:0,2'],
+        ]);
+
+        return $this->respondToTeacherRequest(
+            $request,
+            $teacherRequest,
+            'accepted',
+            $validated['teacher_proposed_monthly_fee'] ?? null,
+        );
     }
 
     public function declineTeacherRequest(Request $request, TeacherRequest $teacherRequest): RedirectResponse
@@ -596,12 +637,13 @@ class TeacherRequestController extends Controller
         Request $request,
         TeacherRequest $teacherRequest,
         string $responseStatus,
+        ?float $teacherProposedMonthlyFee = null,
     ): RedirectResponse {
         $user = $request->user();
         abort_unless($user->canAccessRoleFeature('teacher'), 403, 'Only approved teacher accounts can respond to requests.');
         $teacher = $user->teacherProfile()->where('status', 'approved')->firstOrFail();
 
-        $teacherRequest = DB::transaction(function () use ($request, $teacherRequest, $teacher, $responseStatus): TeacherRequest {
+        $teacherRequest = DB::transaction(function () use ($request, $teacherRequest, $teacher, $responseStatus, $teacherProposedMonthlyFee): TeacherRequest {
             $lockedRequest = TeacherRequest::query()
                 ->whereKey($teacherRequest->getKey())
                 ->lockForUpdate()
@@ -628,6 +670,7 @@ class TeacherRequestController extends Controller
             if ($responseStatus === 'accepted') {
                 $response['training_code'] = $lockedRequest->training_code
                     ?? 'HS-TR-'.str_pad((string) $lockedRequest->getKey(), 8, '0', STR_PAD_LEFT);
+                $response['teacher_proposed_monthly_fee'] = $teacherProposedMonthlyFee;
             }
 
             $lockedRequest->update($response);
@@ -744,7 +787,10 @@ class TeacherRequestController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['required', 'string', 'max:1000'],
             'preferred_teacher' => ['nullable', 'string', 'max:255'],
+            'requested_teacher_profile_id' => ['nullable', 'integer', 'exists:teacher_profiles,id'],
             'budget' => ['nullable', 'string', 'max:255'],
+            'hours_per_day' => ['required', 'numeric', 'gt:0', 'max:16', 'decimal:0,2'],
+            'parent_proposed_monthly_fee' => ['nullable', 'numeric', 'gt:0', 'max:9999999999.99', 'decimal:0,2'],
             'teaching_days' => ['required', 'string', 'max:255'],
             'teaching_time' => ['required', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -757,14 +803,21 @@ class TeacherRequestController extends Controller
         }
 
         $requestedTeacherProfileId = $validated['requested_teacher_profile_id'] ?? null;
+        $requestedTeacher = null;
         if ($requestedTeacherProfileId) {
-            $requestedTeacherIsAvailable = TeacherProfile::query()
+            $requestedTeacher = TeacherProfile::query()
                 ->whereKey($requestedTeacherProfileId)
                 ->where('status', 'approved')
                 ->whereDate('annual_membership_expires_at', '>=', today())
-                ->exists();
-            abort_unless($requestedTeacherIsAvailable, 404, 'This teacher is no longer available.');
+                ->first();
+            abort_unless($requestedTeacher, 404, 'This teacher is no longer available.');
         }
+
+        $feeQuote = app(TrainingFeeResolver::class)->resolve($validated, $requestedTeacher);
+        $agreedFee = $validated['parent_proposed_monthly_fee'] ?? $feeQuote['amount'] ?? null;
+        $feeSnapshot = $feeQuote['snapshot'] ?? [];
+        $feeSnapshot['parent_proposed_monthly_fee'] = $validated['parent_proposed_monthly_fee'] ?? null;
+        $feeSnapshot['agreed_monthly_fee'] = $agreedFee;
 
         $teacherRequest = TeacherRequest::create([
             'user_id' => $user->id,
@@ -782,6 +835,12 @@ class TeacherRequestController extends Controller
             'preferred_teacher' => $validated['preferred_teacher'] ?? null,
             'selected_teacher_profile_id' => $requestedTeacherProfileId,
             'budget' => $validated['budget'] ?? null,
+            'hours_per_day' => $validated['hours_per_day'],
+            'parent_proposed_monthly_fee' => $validated['parent_proposed_monthly_fee'] ?? null,
+            'teacher_quote_monthly_fee' => $feeQuote['amount'] ?? null,
+            'agreed_monthly_fee' => $agreedFee,
+            'fee_snapshot' => $feeSnapshot,
+            'fee_agreed_at' => $agreedFee === null ? null : now(),
             'teaching_days' => $validated['teaching_days'],
             'teaching_time' => $validated['teaching_time'],
             'notes' => $validated['notes'] ?? null,

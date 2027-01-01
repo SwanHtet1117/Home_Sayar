@@ -19,7 +19,33 @@ class TeacherProfileApplicationAccessTest extends TestCase
 
         $this->actingAs($basicUser)
             ->get(route('teacher.profile.submit'))
-            ->assertOk();
+            ->assertOk()
+            ->assertSeeText('Training fee')
+            ->assertSeeText('Negotiable');
+    }
+
+    public function test_teacher_profile_detail_and_edit_show_negotiable_training_fee(): void
+    {
+        $teacherRole = UserRole::query()->where('role', 'teacher')->firstOrFail();
+        $teacherUser = User::factory()->create(['user_role_id' => $teacherRole->id]);
+        TeacherProfile::query()->create([
+            'user_id' => $teacherUser->id,
+            'status' => 'approved',
+            'fees' => 'Legacy fixed fee',
+        ]);
+
+        $this->actingAs($teacherUser)
+            ->get(route('teacher.profile.detail'))
+            ->assertOk()
+            ->assertSeeText('Negotiable')
+            ->assertDontSeeText('Legacy fixed fee')
+            ->assertSeeText('Manage my fee rules');
+
+        $this->get(route('teacher.profile.edit'))
+            ->assertOk()
+            ->assertSeeText('Negotiable')
+            ->assertDontSeeText('Legacy fixed fee')
+            ->assertSeeText('Manage my fee rules');
     }
 
     public function test_teacher_with_a_pending_profile_cannot_submit_another_application(): void

@@ -218,10 +218,12 @@
                         </div>
                     </div>
 
-                    <div class="p-4">
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">မျှော်မှန်းသင်တန်းကြေး</label>
-                        <input type="text" name="fees" value="{{ old('fees', $profile?->fees) }}" placeholder="ဥပမာ - ၁ လ ၁၅၀,၀၀၀ ကျပ်" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 shadow-sm">
-                    </div>
+                    <section class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                        <h3 class="font-semibold text-gray-800">Training fee</h3>
+                        <p class="mt-1 text-lg font-bold text-emerald-700">Negotiable</p>
+                        <p class="mt-1 text-sm text-gray-600">The fee is agreed for each training request with the parent, with admin assistance to confirm the final amount.</p>
+                        <a href="{{ route('teacher.training-fees.index') }}" class="mt-2 inline-flex text-sm font-semibold text-green-700 underline hover:text-green-900">Manage my fee rules</a>
+                    </section>
                 </div>
 
                 <section class="rounded-xl border border-green-200 bg-green-50 p-4">

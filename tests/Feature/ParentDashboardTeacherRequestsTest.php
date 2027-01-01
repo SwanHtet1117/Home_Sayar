@@ -2,11 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\TeacherRequest;
 use App\Models\TeacherProfile;
+use App\Models\TeacherRequest;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Notifications\TeacherRequestSubmittedNotification;
+use App\Notifications\TrainingFeeAgreedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -127,6 +128,8 @@ class ParentDashboardTeacherRequestsTest extends TestCase
                 'class' => 'dashboard-test-class',
                 'gender' => 'other',
                 'student_count' => 1,
+                'hours_per_day' => 1,
+                'parent_proposed_monthly_fee' => '125000.00',
                 'teaching_mode' => 'online',
                 'city_id' => $cityId,
                 'township_id' => $townshipId,
@@ -139,11 +142,42 @@ class ParentDashboardTeacherRequestsTest extends TestCase
             ])
             ->assertRedirect(route('parent.teacher_request'));
 
+        $this->assertDatabaseHas('teacher_requests', [
+            'user_id' => $parent->id,
+            'parent_proposed_monthly_fee' => '125000.00',
+            'agreed_monthly_fee' => '125000.00',
+        ]);
+
         Notification::assertSentTo(
             $admin,
             TeacherRequestSubmittedNotification::class,
             fn (TeacherRequestSubmittedNotification $notification): bool => in_array('database', $notification->via($admin), true),
         );
+    }
+
+    public function test_admin_can_finalize_the_fee_and_notify_the_parent(): void
+    {
+        Notification::fake();
+        $parentRole = UserRole::query()->where('role', 'parent')->firstOrFail();
+        $adminRole = UserRole::query()->where('role', 'admin')->firstOrFail();
+        $parent = User::factory()->create(['user_role_id' => $parentRole->id]);
+        $admin = User::factory()->create(['user_role_id' => $adminRole->id]);
+        $request = $this->createRequest($parent, $this->createRequestLocation(), 'Fee Negotiation Request');
+
+        $this->actingAs($admin)
+            ->patch(route('admin.teacher_requests.fee', $request), [
+                'agreed_monthly_fee' => '135000.00',
+                'fee_negotiation_notes' => 'Confirmed with both parties.',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('teacher_requests', [
+            'id' => $request->id,
+            'agreed_monthly_fee' => '135000.00',
+            'fee_agreed_by' => $admin->id,
+            'fee_negotiation_notes' => 'Confirmed with both parties.',
+        ]);
+        Notification::assertSentTo($parent, TrainingFeeAgreedNotification::class);
     }
 
     private function createRequestLocation(): array

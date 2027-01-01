@@ -10,11 +10,14 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AdminTeacherController;
 use App\Http\Controllers\AdminTeacherMembershipPaymentController;
 use App\Http\Controllers\AdminTeacherRequestController;
+use App\Http\Controllers\AdminTrainingFeeController;
+use App\Http\Controllers\AdminCatalogController;
 use App\Http\Controllers\AdminParentDepositController;
 use App\Http\Controllers\AdminTeacherPayoutController;
 use App\Http\Controllers\ParentProfileController;
 use App\Http\Controllers\TeacherRequestController;
 use App\Http\Controllers\TeacherProfileController;
+use App\Http\Controllers\TeacherTrainingFeeController;
 use App\Http\Controllers\TeacherMembershipPaymentController;
 use App\Http\Controllers\TeacherPayoutController;
 use App\Http\Controllers\TeacherRatingController;
@@ -23,6 +26,7 @@ use App\Models\TeacherMembershipPayment;
 use App\Models\ParentDeposit;
 use App\Models\TeacherPayout;
 use App\Models\TeacherRequest;
+use App\Models\TrainingFeeRate;
 use App\Models\User;
 use App\Notifications\TeacherMembershipPaymentReviewedNotification;
 use App\Notifications\TeacherApplicationApprovedNotification;
@@ -44,6 +48,7 @@ Route::middleware(['web'])->group(function () {
     Route::get('/events', function () { return view('events'); })->name('events');
     Route::get('/blogs', function () { return view('blogs'); })->name('blogs');
     Route::get('/teachers/faq', function () { return view('teacher.faq'); })->name('teachers.faq');
+
     Route::get('/parents/faq', function () { return view('parent.faq'); })->name('parents.faq');
     Route::get('/marketplace', function () { return view('marketplace'); })->name('marketplace');
     Route::get('/jobs', function () { return view('jobs'); })->name('jobs');
@@ -72,7 +77,13 @@ Route::middleware(['web'])->group(function () {
             ->whereHas('user', fn ($query) => $query
                 ->whereNotNull('email_verified_at')
                 ->whereHas('userRole', fn ($roleQuery) => $roleQuery->where('role', 'teacher')))
-            ->with(['city', 'township']);
+            ->with([
+                'city',
+                'township',
+                'teacherLevel',
+                'trainingFeeRates.subject',
+                'trainingFeeRates.schoolClass',
+            ]);
 
         if (! empty($filters['q'])) {
             $search = $filters['q'];
@@ -128,6 +139,40 @@ Route::middleware(['web'])->group(function () {
             ->latest()
             ->paginate(12)
             ->withQueryString();
+        $teacherProfiles = $teachers->getCollection();
+        $teacherLevelIds = $teacherProfiles->pluck('teacher_level_id')->filter()->unique()->values();
+        $defaultTrainingFeeRates = TrainingFeeRate::query()
+            ->with(['subject', 'schoolClass', 'teacherLevel'])
+            ->whereNull('teacher_profile_id')
+            ->where('rate_type', TrainingFeeRate::TYPE_DEFAULT)
+            ->where(function ($query) use ($teacherLevelIds): void {
+                $query->whereNull('teacher_level_id');
+                if ($teacherLevelIds->isNotEmpty()) {
+                    $query->orWhereIn('teacher_level_id', $teacherLevelIds);
+                }
+            })
+            ->get();
+        foreach ($teacherProfiles as $teacher) {
+            $subjectIds = collect($teacher->preferred_subject_ids ?? [])->map(fn ($id) => (int) $id);
+            $classIds = collect($teacher->preferred_class_ids ?? [])->map(fn ($id) => (int) $id);
+            $defaultRates = $defaultTrainingFeeRates->filter(fn (TrainingFeeRate $rate): bool => $subjectIds->contains((int) $rate->subject_id)
+                && $classIds->contains((int) $rate->class_id)
+                && ($rate->teacher_level_id === null || (int) $rate->teacher_level_id === (int) $teacher->teacher_level_id));
+            $teacherRates = $teacher->trainingFeeRates->filter(fn (TrainingFeeRate $rate): bool => $subjectIds->contains((int) $rate->subject_id)
+                && $classIds->contains((int) $rate->class_id));
+            $teacher->setAttribute(
+                'display_training_fee_rates',
+                $teacherRates->concat($defaultRates)
+                    ->sortBy(fn (TrainingFeeRate $rate): string => implode('|', [
+                        $rate->subject?->name ?? '',
+                        $rate->schoolClass?->name ?? '',
+                        $rate->teaching_mode ?? '',
+                        (string) $rate->hours_per_day,
+                        (string) $rate->student_count,
+                    ]))
+                    ->values(),
+            );
+        }
         $subjectIds = $teachers->getCollection()
             ->flatMap(fn (TeacherProfile $teacher) => $teacher->preferred_subject_ids ?? [])
             ->unique()
@@ -418,6 +463,13 @@ Route::middleware(['web'])->group(function () {
                 'recentAdminActivities',
             ));
         })->name('admin.dashboard');
+        Route::get('/admin/catalog', [AdminCatalogController::class, 'index'])->name('admin.catalog.index');
+        Route::post('/admin/catalog/courses', [AdminCatalogController::class, 'storeSubject'])->name('admin.catalog.subjects.store');
+        Route::patch('/admin/catalog/courses/{subject}', [AdminCatalogController::class, 'updateSubject'])->name('admin.catalog.subjects.update');
+        Route::delete('/admin/catalog/courses/{subject}', [AdminCatalogController::class, 'deleteSubject'])->name('admin.catalog.subjects.delete');
+        Route::post('/admin/catalog/classes', [AdminCatalogController::class, 'storeClass'])->name('admin.catalog.classes.store');
+        Route::patch('/admin/catalog/classes/{schoolClass}', [AdminCatalogController::class, 'updateClass'])->name('admin.catalog.classes.update');
+        Route::delete('/admin/catalog/classes/{schoolClass}', [AdminCatalogController::class, 'deleteClass'])->name('admin.catalog.classes.delete');
         Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users');
         Route::patch('/admin/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('admin.users.role');
         Route::patch('/admin/users/{user}/ban', [AdminUserController::class, 'ban'])->name('admin.users.ban');
@@ -428,6 +480,22 @@ Route::middleware(['web'])->group(function () {
             ->name('admin.payment.verification.list');
         Route::patch('/admin/parent-deposits/{parentDeposit}/verify', [AdminParentDepositController::class, 'review'])
             ->name('admin.parent-deposits.review');
+        Route::get('/admin/training-fees', [AdminTrainingFeeController::class, 'index'])
+            ->name('admin.training-fees.index');
+        Route::post('/admin/training-fees/levels', [AdminTrainingFeeController::class, 'storeLevel'])
+            ->name('admin.training-fees.levels.store');
+        Route::patch('/admin/training-fees/levels/{level}', [AdminTrainingFeeController::class, 'updateLevel'])
+            ->name('admin.training-fees.levels.update');
+        Route::delete('/admin/training-fees/levels/{level}', [AdminTrainingFeeController::class, 'deleteLevel'])
+            ->name('admin.training-fees.levels.delete');
+        Route::post('/admin/training-fees/assign-level', [AdminTrainingFeeController::class, 'assignLevel'])
+            ->name('admin.training-fees.levels.assign');
+        Route::post('/admin/training-fees/rates', [AdminTrainingFeeController::class, 'storeRate'])
+            ->name('admin.training-fees.rates.store');
+        Route::patch('/admin/training-fees/rates/{rate}', [AdminTrainingFeeController::class, 'updateRate'])
+            ->name('admin.training-fees.rates.update');
+        Route::delete('/admin/training-fees/rates/{rate}', [AdminTrainingFeeController::class, 'deleteRate'])
+            ->name('admin.training-fees.rates.delete');
         Route::get('/admin/teacher-payouts/create', [AdminTeacherPayoutController::class, 'create'])
             ->name('admin.teacher-payouts.create');
         Route::post('/admin/teacher-payouts', [AdminTeacherPayoutController::class, 'store'])
@@ -448,6 +516,8 @@ Route::middleware(['web'])->group(function () {
         Route::get('/admin/teacher_request_list', [AdminTeacherRequestController::class, 'index'])->name('admin.teacher_request_list');
         Route::patch('/admin/teacher-requests/{teacherRequest}/approve', [AdminTeacherRequestController::class, 'approve'])
             ->name('admin.teacher_requests.approve');
+        Route::patch('/admin/teacher-requests/{teacherRequest}/fee', [AdminTeacherRequestController::class, 'agreeFee'])
+            ->name('admin.teacher_requests.fee');
         Route::get('/admin/teacher-requests/{teacherRequest}/attachment', [AdminTeacherRequestController::class, 'downloadAttachment'])
             ->name('admin.teacher_requests.attachment');
         Route::get('/admin/attendance-verification', function () { return view('admin.attendance_verification'); })->name('admin.attendance.verification');
@@ -664,7 +734,6 @@ Route::middleware(['web'])->group(function () {
             ->name('parent.teacher_requests.matches');
         Route::post('/parent/teacher-requests/{teacherRequest}/teachers/{teacher}/select', [TeacherRequestController::class, 'chooseTeacher'])
             ->name('parent.teacher_requests.choose');
-
         Route::get('/teacher/profile/submit', function (Request $request) {
             if (! $request->user()->hasVerifiedEmail()) {
                 return redirect()->route('verification.notice');
@@ -845,6 +914,16 @@ Route::middleware(['web'])->group(function () {
                 'youtubeId'
             ));
         })->name('teacher.profile.edit');
+        Route::get('/teacher/training-fees', [TeacherTrainingFeeController::class, 'index'])
+            ->name('teacher.training-fees.index');
+        Route::post('/teacher/training-fees', [TeacherTrainingFeeController::class, 'store'])
+            ->name('teacher.training-fees.store');
+        Route::get('/teacher/training-fees/{rate}/edit', [TeacherTrainingFeeController::class, 'edit'])
+            ->name('teacher.training-fees.edit');
+        Route::put('/teacher/training-fees/{rate}', [TeacherTrainingFeeController::class, 'update'])
+            ->name('teacher.training-fees.update');
+        Route::delete('/teacher/training-fees/{rate}', [TeacherTrainingFeeController::class, 'delete'])
+            ->name('teacher.training-fees.delete');
         Route::get('/teacher/parent/requests', [TeacherRequestController::class, 'teacherRequests'])->name('teacher.parent.requests');
         Route::patch('/teacher/parent/requests/{teacherRequest}/accept', [TeacherRequestController::class, 'acceptTeacherRequest'])
             ->name('teacher.parent.requests.accept');

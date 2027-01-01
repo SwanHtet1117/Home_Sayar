@@ -337,7 +337,7 @@
                                     <div class="flex-1">
                                         <p class="text-sm text-gray-800">
                                             @if ($activityRequest->teacher_response_status === 'accepted')
-                                                You accepted a request from {{ $activityRequest->name }}.
+                                                You accepted a request from {{ $activityRequest->name }}; the admin will finalize the monthly fee.
                                             @elseif ($activityRequest->teacher_response_status === 'declined')
                                                 You declined a request from {{ $activityRequest->name }}.
                                             @else
@@ -387,6 +387,10 @@
                                         <td class="px-4 py-4 text-sm text-gray-700">
                                             <div class="font-semibold">{{ $acceptedRequest->subject_name ?? $acceptedRequest->subject }}</div>
                                             <div>{{ $acceptedRequest->class_name ?? $acceptedRequest->class }}</div>
+                                            <div class="mt-1 text-xs">
+                                                Agreed fee:
+                                                {{ $acceptedRequest->agreed_monthly_fee ? number_format((float) $acceptedRequest->agreed_monthly_fee, 2).' MMK/month' : 'Awaiting admin finalization' }}
+                                            </div>
                                         </td>
                                         <td class="px-4 py-4 text-sm text-gray-700">
                                             <div>{{ collect([$acceptedRequest->township_name, $acceptedRequest->city_name])->filter()->join(', ') ?: 'Location not listed' }}</div>

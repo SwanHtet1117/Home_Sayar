@@ -318,7 +318,7 @@
                                     <div class="flex-1">
                                         <p class="text-sm text-gray-800">
                                             @if ($activityRequest->teacher_response_status === 'accepted')
-                                                {{ $activityTeacher }} accepted your {{ $activitySubject }} request.
+                                                {{ $activityTeacher }} accepted your {{ $activitySubject }} request; the admin will finalize the monthly fee.
                                             @elseif ($activityRequest->teacher_response_status === 'declined')
                                                 {{ $activityTeacher }} declined your {{ $activitySubject }} request.
                                             @elseif ($activityRequest->teacher_response_status === 'pending')
@@ -362,6 +362,17 @@
                                     <td class="px-6 py-4 text-sm text-gray-700">
                                         <div class="font-medium text-gray-900">{{ $teacherRequest->subject_name ?? $teacherRequest->subject }}</div>
                                         <div class="text-gray-500">{{ $teacherRequest->class_name ?? $teacherRequest->class }}</div>
+                                        <div class="mt-1 text-xs text-gray-600">
+                                            @if ($teacherRequest->agreed_monthly_fee)
+                                                Agreed: {{ number_format((float) $teacherRequest->agreed_monthly_fee, 2) }} MMK/month
+                                            @elseif ($teacherRequest->parent_proposed_monthly_fee)
+                                                Proposed: {{ number_format((float) $teacherRequest->parent_proposed_monthly_fee, 2) }} MMK/month
+                                            @elseif ($teacherRequest->budget)
+                                                Budget: {{ $teacherRequest->budget }}
+                                            @else
+                                                Monthly fee not set
+                                            @endif
+                                        </div>
                                     </td>
                                     <td class="px-6 py-4 text-sm text-gray-500">
                                         {{ collect([$teacherRequest->city_name, $teacherRequest->township_name])->filter()->join(', ') ?: '—' }}

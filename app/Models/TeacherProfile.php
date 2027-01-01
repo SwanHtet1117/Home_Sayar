@@ -25,6 +25,7 @@ class TeacherProfile extends Model
         'graduated_at',
         'university_school',
         'career_level',
+        'teacher_level_id',
         'experience_year',
         'preferred_subject_ids',
         'other_subjects',
@@ -107,6 +108,16 @@ class TeacherProfile extends Model
     public function ratings(): HasMany
     {
         return $this->hasMany(TeacherRating::class);
+    }
+
+    public function teacherLevel(): BelongsTo
+    {
+        return $this->belongsTo(TeacherLevel::class);
+    }
+
+    public function trainingFeeRates(): HasMany
+    {
+        return $this->hasMany(TrainingFeeRate::class);
     }
 
     public function membershipPayments(): HasMany

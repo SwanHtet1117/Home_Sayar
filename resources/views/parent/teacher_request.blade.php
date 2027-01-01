@@ -165,7 +165,18 @@
                                     @error('preferred_teacher') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
-                                    <label class="block text-sm font-medium text-gray-600 mb-1">သင်တန်းကြေး/လစာ ခန့်မှန်းချက်</label>
+                                    <label class="block text-sm font-medium text-gray-600 mb-1">တစ်နေ့သင်ကြားချိန် (နာရီ)</label>
+                                    <input type="number" name="hours_per_day" min="0.25" max="16" step="0.25" value="{{ old('hours_per_day', $editingRequest?->hours_per_day ?? 1) }}" required class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                    @error('hours_per_day') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-600 mb-1">လစဉ် သင်တန်းကြေး အဆိုပြုချက် (ကျပ်)</label>
+                                    <input type="number" name="parent_proposed_monthly_fee" min="0.01" step="0.01" value="{{ old('parent_proposed_monthly_fee', $editingRequest?->parent_proposed_monthly_fee) }}" placeholder="အဆိုပြုချက်မရှိပါက အလွတ်ထားပါ" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                    @error('parent_proposed_monthly_fee') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                    <p class="mt-1 text-xs text-gray-500">The final fee can be negotiated with the teacher by an admin.</p>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-600 mb-1">သင်တန်းကြေး/လစာ အခြားခန့်မှန်းချက်</label>
                                     <input type="text" name="budget" value="{{ old('budget', $editingRequest?->budget) }}" placeholder="ဥပမာ - ၁ လ ၁၅၀,၀၀၀ ကျပ်" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
                                     @error('budget') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>

@@ -39,6 +39,11 @@
                     {{ $errors->first('request') }}
                 </div>
             @endif
+            @error('teacher_proposed_monthly_fee')
+                <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    {{ $message }}
+                </div>
+            @enderror
 
             <section class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-lg">
                 <div class="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-4">
@@ -69,6 +74,14 @@
                                         {{ $teacherRequest->student_count }}
                                         <span class="ml-2 font-semibold">Budget:</span>
                                         {{ $teacherRequest->budget ?: 'Not specified' }}
+                                    </p>
+                                    <p>
+                                        <span class="font-semibold">Fee proposal:</span>
+                                        {{ $teacherRequest->parent_proposed_monthly_fee ? number_format((float) $teacherRequest->parent_proposed_monthly_fee, 2).' MMK/month' : 'Not specified' }}
+                                        @if ($teacherRequest->agreed_monthly_fee)
+                                            <span class="ml-2 font-semibold">Current agreed fee:</span>
+                                            {{ number_format((float) $teacherRequest->agreed_monthly_fee, 2) }} MMK/month
+                                        @endif
                                     </p>
                                     <p>
                                         <span class="font-semibold">Contact:</span>
@@ -114,6 +127,8 @@
                                             <form method="POST" action="{{ route('teacher.parent.requests.accept', $teacherRequest) }}">
                                                 @csrf
                                                 @method('PATCH')
+                                                <label for="teacher-proposed-fee-{{ $teacherRequest->id }}" class="mb-1 block text-left text-xs font-semibold text-gray-700">Monthly fee counteroffer (optional)</label>
+                                                <input id="teacher-proposed-fee-{{ $teacherRequest->id }}" type="number" name="teacher_proposed_monthly_fee" min="0.01" step="0.01" value="{{ old('teacher_proposed_monthly_fee', $teacherRequest->teacher_proposed_monthly_fee) }}" class="mb-2 w-56 rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder="Leave blank to accept current fee">
                                                 <button type="submit" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">
                                                     Accept
                                                 </button>

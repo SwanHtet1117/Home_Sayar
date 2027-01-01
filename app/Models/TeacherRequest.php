@@ -23,6 +23,15 @@ class TeacherRequest extends Model
         'address',
         'preferred_teacher',
         'budget',
+        'hours_per_day',
+        'parent_proposed_monthly_fee',
+        'teacher_quote_monthly_fee',
+        'teacher_proposed_monthly_fee',
+        'agreed_monthly_fee',
+        'fee_snapshot',
+        'fee_agreed_by',
+        'fee_agreed_at',
+        'fee_negotiation_notes',
         'teaching_days',
         'teaching_time',
         'notes',
@@ -39,6 +48,13 @@ class TeacherRequest extends Model
     protected function casts(): array
     {
         return [
+            'hours_per_day' => 'decimal:2',
+            'parent_proposed_monthly_fee' => 'decimal:2',
+            'teacher_quote_monthly_fee' => 'decimal:2',
+            'teacher_proposed_monthly_fee' => 'decimal:2',
+            'agreed_monthly_fee' => 'decimal:2',
+            'fee_snapshot' => 'array',
+            'fee_agreed_at' => 'datetime',
             'teacher_responded_at' => 'datetime',
             'resubmitted_at' => 'datetime',
         ];

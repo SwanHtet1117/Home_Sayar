@@ -320,6 +320,17 @@
                         လျင်မြန်သော လုပ်ဆောင်ချက်များ
                     </h3>
                     <div class="grid grid-cols-2 gap-4">
+                        <a href="{{ route('admin.catalog.index') }}" class="dashboard-action flex items-center rounded-xl p-4">
+                            <div class="mr-3 flex h-10 w-10 items-center justify-center rounded-full bg-purple-500">
+                                <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6m15 6V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">Class &amp; Course Management</p>
+                                <p class="text-xs text-gray-500">Manage classes and courses</p>
+                            </div>
+                        </a>
                         <a href="/admin/teacher_list" class="dashboard-action flex items-center p-4 rounded-xl">
                             <div class="h-10 w-10 rounded-full bg-green-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

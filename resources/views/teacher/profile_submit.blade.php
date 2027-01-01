@@ -25,6 +25,12 @@
                 </div>
             @endif
 
+            <section class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                <h3 class="font-semibold text-gray-800">Training fee</h3>
+                <p class="mt-1 text-lg font-bold text-emerald-700">Negotiable</p>
+                <p class="mt-1 text-sm text-gray-600">The fee is agreed for each training request with the parent, with admin assistance to confirm the final amount.</p>
+            </section>
+
             <form action="{{ route('teacher.profile.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
                 @csrf
                 <!-- Personal/Contact Information -->
@@ -252,12 +258,6 @@
                             <input type="text" id="other_subjects" name="other_subjects" value="{{ old('other_subjects') }}" maxlength="2000" placeholder="ဥပမာ - Coding, Robotics" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 shadow-sm">
                             @error('other_subjects') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
-                    </div>
-                    <!-- Expected Salary -->
-                    <div class="p-4">
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">မျှော်မှန်းသင်တန်းကြေး (လစာ / နှုန်းထား)</label>
-                        <input type="text" name="fees" value="{{ old('fees') }}" placeholder="ဥပမာ - ၁ လ ၁၅၀,၀၀၀ ကျပ်" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
-                        @error('fees') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                     </div>
                 </div>
 

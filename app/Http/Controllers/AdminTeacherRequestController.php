@@ -6,6 +6,7 @@ use App\Models\TeacherRequest;
 use App\Notifications\TeacherRequestApprovedNotification;
 use App\Notifications\TeacherRequestSelectedNotification;
 use App\Notifications\TeacherSelectionStatusNotification;
+use App\Notifications\TrainingFeeAgreedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -112,6 +113,39 @@ class AdminTeacherRequestController extends Controller
         $teacherRequest->user()->firstOrFail()->notify(new TeacherRequestApprovedNotification($teacherRequest));
 
         return back()->with('success', 'Teacher request approved successfully.');
+    }
+
+    public function agreeFee(Request $request, TeacherRequest $teacherRequest): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $validated = $request->validate([
+            'agreed_monthly_fee' => ['required', 'numeric', 'gt:0', 'max:9999999999.99', 'decimal:0,2'],
+            'fee_negotiation_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $agreedAt = now();
+        $snapshot = $teacherRequest->fee_snapshot ?? [];
+        $snapshot['parent_proposed_monthly_fee'] = $teacherRequest->parent_proposed_monthly_fee;
+        $snapshot['teacher_proposed_monthly_fee'] = $teacherRequest->teacher_proposed_monthly_fee;
+        $snapshot['agreed_monthly_fee'] = (float) $validated['agreed_monthly_fee'];
+        $snapshot['agreed_at'] = $agreedAt->toIso8601String();
+
+        DB::transaction(function () use ($teacherRequest, $validated, $snapshot, $agreedAt): void {
+            $teacherRequest->update([
+                'agreed_monthly_fee' => $validated['agreed_monthly_fee'],
+                'fee_snapshot' => $snapshot,
+                'fee_agreed_by' => auth()->id(),
+                'fee_agreed_at' => $agreedAt,
+                'fee_negotiation_notes' => $validated['fee_negotiation_notes'] ?? null,
+            ]);
+        });
+
+        $teacherRequest->refresh()->load(['user', 'selectedTeacher.user']);
+        $notification = new TrainingFeeAgreedNotification($teacherRequest);
+        $teacherRequest->user()->firstOrFail()->notify($notification);
+        $teacherRequest->selectedTeacher?->user?->notify($notification);
+
+        return back()->with('success', 'The agreed monthly training fee was saved and both parties were notified.');
     }
 
     private function ensureAdmin(): void

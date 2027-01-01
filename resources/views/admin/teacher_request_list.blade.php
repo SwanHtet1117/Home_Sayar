@@ -85,6 +85,11 @@
                     {{ $errors->first('request') }}
                 </div>
             @endif
+            @if ($errors->has('agreed_monthly_fee') || $errors->has('fee_negotiation_notes'))
+                <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+                    {{ $errors->first('agreed_monthly_fee') ?: $errors->first('fee_negotiation_notes') }}
+                </div>
+            @endif
 
             <div class="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-lg">
                 <table class="min-w-full divide-y divide-gray-200">
@@ -96,7 +101,7 @@
                             <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Schedule</th>
                             <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Submitted</th>
                             <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Attachment</th>
-                            <th class="px-5 py-4 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Action</th>
+                            <th class="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Action</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -174,18 +179,44 @@
                                         <span class="text-gray-400">None</span>
                                     @endif
                                 </td>
-                                <td class="whitespace-nowrap px-5 py-4 text-right text-sm">
-                                    @if ($teacherRequest->status === 'pending')
-                                        <form method="POST" action="{{ route('admin.teacher_requests.approve', $teacherRequest) }}">
-                                            @csrf
-                                            @method('PATCH')
-                                            <button type="submit" class="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700">
-                                                Approve
-                                            </button>
-                                        </form>
-                                    @else
-                                        <span class="text-gray-400">—</span>
-                                    @endif
+                                <td class="min-w-72 px-5 py-4 text-left text-sm">
+                                    <div class="space-y-3">
+                                        @if ($teacherRequest->status === 'pending')
+                                            <form method="POST" action="{{ route('admin.teacher_requests.approve', $teacherRequest) }}" class="rounded-xl border border-green-100 bg-green-50 p-3">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="w-full rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700">
+                                                    Approve request
+                                                </button>
+                                            </form>
+                                        @endif
+                                        <div class="rounded-xl border border-blue-100 bg-blue-50 p-3">
+                                            <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-900">Training fee negotiation</p>
+                                            <p class="mb-1 text-xs text-gray-700">
+                                                Parent:
+                                                {{ $teacherRequest->parent_proposed_monthly_fee ? number_format((float) $teacherRequest->parent_proposed_monthly_fee, 2).' MMK/month' : 'No proposal' }}
+                                            </p>
+                                            <p class="mb-3 text-xs text-gray-700">
+                                                Teacher:
+                                                {{ $teacherRequest->teacher_proposed_monthly_fee ? number_format((float) $teacherRequest->teacher_proposed_monthly_fee, 2).' MMK/month' : 'No counteroffer' }}
+                                            </p>
+                                            <p class="mb-3 text-xs font-semibold text-gray-800">
+                                                Current agreed:
+                                                {{ $teacherRequest->agreed_monthly_fee ? number_format((float) $teacherRequest->agreed_monthly_fee, 2).' MMK/month' : 'Negotiable' }}
+                                            </p>
+                                            <form method="POST" action="{{ route('admin.teacher_requests.fee', $teacherRequest) }}" class="space-y-2">
+                                                @csrf
+                                                @method('PATCH')
+                                                <label for="agreed-fee-{{ $teacherRequest->id }}" class="block text-xs font-medium text-gray-700">Agreed monthly fee (MMK)</label>
+                                                <input id="agreed-fee-{{ $teacherRequest->id }}" type="number" name="agreed_monthly_fee" min="0.01" step="0.01" value="{{ old('agreed_monthly_fee', $teacherRequest->agreed_monthly_fee ?? $teacherRequest->teacher_proposed_monthly_fee ?? $teacherRequest->parent_proposed_monthly_fee ?? $teacherRequest->teacher_quote_monthly_fee) }}" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                                                <label for="fee-note-{{ $teacherRequest->id }}" class="block text-xs font-medium text-gray-700">Admin note (optional)</label>
+                                                <textarea id="fee-note-{{ $teacherRequest->id }}" name="fee_negotiation_notes" rows="2" maxlength="2000" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">{{ old('fee_negotiation_notes', $teacherRequest->fee_negotiation_notes) }}</textarea>
+                                                <button type="submit" class="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700">
+                                                    Save agreed fee
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
                                 </td>
                             </tr>
                         @empty

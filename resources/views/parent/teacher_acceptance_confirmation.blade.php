@@ -39,6 +39,20 @@
                         <p class="mt-1 text-sm text-gray-600">
                             {{ $teacherRequest->teaching_days }} · {{ $teacherRequest->teaching_time }}
                         </p>
+                        <dl class="mt-3 space-y-1 text-sm text-gray-700">
+                            <div>
+                                <dt class="inline font-semibold">Training fee:</dt>
+                                <dd class="inline">
+                                    {{ $teacherRequest->agreed_monthly_fee ? number_format((float) $teacherRequest->agreed_monthly_fee, 2).' MMK/month' : 'Negotiable' }}
+                                </dd>
+                            </div>
+                            @if ($teacherRequest->teacher_proposed_monthly_fee)
+                                <div><dt class="inline font-semibold">Teacher counteroffer:</dt> <dd class="inline">{{ number_format((float) $teacherRequest->teacher_proposed_monthly_fee, 2) }} MMK/month</dd></div>
+                            @endif
+                            @if ($teacherRequest->fee_negotiation_notes)
+                                <div><dt class="inline font-semibold">Admin note:</dt> <dd class="inline">{{ $teacherRequest->fee_negotiation_notes }}</dd></div>
+                            @endif
+                        </dl>
                     </div>
                     <span class="inline-flex w-fit rounded-full px-3 py-1 text-sm font-semibold {{ $teacherRequest->teacher_response_status === 'completed' ? 'bg-blue-100 text-blue-800' : ($teacherRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-800' : ($teacherRequest->teacher_response_status === 'declined' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800')) }}">
                         {{ match ($teacherRequest->teacher_response_status) {
