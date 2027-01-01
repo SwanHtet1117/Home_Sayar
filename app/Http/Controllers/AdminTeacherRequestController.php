@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\TeacherRequest;
 use App\Notifications\TeacherRequestApprovedNotification;
+use App\Notifications\TeacherRequestSelectedNotification;
+use App\Notifications\TeacherSelectionStatusNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +39,7 @@ class AdminTeacherRequestController extends Controller
                 'cities.name as city_name',
                 'townships.name as township_name',
                 'selected_teacher_profiles.name as selected_teacher_name',
+                'selected_teacher_profiles.teacher_code as selected_teacher_code',
             ])
             ->latest('teacher_requests.created_at');
 
@@ -90,6 +93,22 @@ class AdminTeacherRequestController extends Controller
         }
 
         $teacherRequest->update(['status' => 'approved']);
+        if ($teacherRequest->selected_teacher_profile_id) {
+            $teacherRequest->update([
+                'teacher_response_status' => 'pending',
+                'teacher_responded_at' => null,
+            ]);
+            $teacherRequest->refresh();
+            $teacher = $teacherRequest->selectedTeacher()->with('user')->first();
+            if ($teacher?->user) {
+                $teacher->user->notify(new TeacherRequestSelectedNotification($teacherRequest));
+                $teacherRequest->user()->firstOrFail()->notify(new TeacherSelectionStatusNotification(
+                    $teacherRequest,
+                    $teacher->name,
+                    'pending',
+                ));
+            }
+        }
         $teacherRequest->user()->firstOrFail()->notify(new TeacherRequestApprovedNotification($teacherRequest));
 
         return back()->with('success', 'Teacher request approved successfully.');

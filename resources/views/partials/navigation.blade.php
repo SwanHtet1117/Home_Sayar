@@ -28,7 +28,15 @@
                     </svg>
                 </button>
                 <div class="fixed z-50 mt-1 hidden min-w-[400px] rounded-2xl border border-green-200 bg-white p-1 shadow-xl group-hover:block group-focus-within:block">
-                    <a href="{{ route('teacher.profile.submit') }}" class="block rounded-lg px-2 py-1 text-sm transition {{ request()->routeIs('teacher.profile.submit') ? 'bg-green-100 text-green-700' : 'hover:bg-green-50 hover:text-green-700' }}">Teacher Application Form</a>
+                    @auth
+                        @if (auth()->user()->canApplyForTeacherProfile())
+                            <a href="{{ route('teacher.profile.submit') }}" class="block rounded-lg px-2 py-1 text-sm transition {{ request()->routeIs('teacher.profile.submit') ? 'bg-green-100 text-green-700' : 'hover:bg-green-50 hover:text-green-700' }}">Teacher Application Form</a>
+                        @else
+                            <a href="{{ route('teacher.profile.detail') }}" class="block rounded-lg px-2 py-1 text-sm transition {{ request()->routeIs('teacher.profile.detail') ? 'bg-green-100 text-green-700' : 'hover:bg-green-50 hover:text-green-700' }}">View Application Status</a>
+                        @endif
+                    @else
+                        <a href="{{ route('teacher.profile.submit') }}" class="block rounded-lg px-2 py-1 text-sm transition {{ request()->routeIs('teacher.profile.submit') ? 'bg-green-100 text-green-700' : 'hover:bg-green-50 hover:text-green-700' }}">Teacher Application Form</a>
+                    @endauth
                     <a href="{{ route('teachers.faq') }}" class="mt-1 block rounded-lg px-2 py-1 text-sm transition {{ request()->routeIs('teachers.faq') ? 'bg-green-100 text-green-700' : 'hover:bg-green-50 hover:text-green-700' }}">FAQs for Teacher</a>
                     <a href="{{ route('teacher.feedback') }}" class="mt-1 block rounded-lg px-2 py-1 text-sm transition {{ request()->routeIs('teacher.feedback') ? 'bg-green-100 text-green-700' : 'hover:bg-green-50 hover:text-green-700' }}">Feedback Parent</a>
                 </div>
@@ -59,15 +67,13 @@
             @else
                 <!-- notifications -->
                 <div class="group relative">
-                    <button type="button" aria-label="Notifications, {{ $unreadNotificationCount }} unread" aria-haspopup="dialog" class="relative flex items-center rounded-full px-3 py-1 transition hover:bg-green-100 hover:text-green-700 focus:outline-none" onclick="openNotificationModal()">
+                    <button type="button" id="notificationButton" data-feed-url="{{ route('notifications.feed') }}" aria-label="Notifications, {{ $unreadNotificationCount }} unread" aria-haspopup="dialog" class="relative flex items-center rounded-full px-3 py-1 transition hover:bg-green-100 hover:text-green-700 focus:outline-none" onclick="openNotificationModal()">
                         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
                         </svg>
-                        @if ($unreadNotificationCount > 0)
-                            <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">
-                                {{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}
-                            </span>
-                        @endif
+                        <span id="notificationUnreadBadge" class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white {{ $unreadNotificationCount > 0 ? '' : 'hidden' }}">
+                            {{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}
+                        </span>
                     </button>
                 </div>
                 <!-- account dropdown -->
@@ -195,6 +201,42 @@
         }
         modal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
+        refreshNotificationFeed();
+    }
+
+    async function refreshNotificationFeed() {
+        const button = document.getElementById('notificationButton');
+        if (!button) {
+            return;
+        }
+
+        try {
+            const response = await fetch(button.dataset.feedUrl, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            if (!response.ok) {
+                throw new Error(`Notification refresh failed with status ${response.status}.`);
+            }
+
+            const feed = await response.json();
+            if (!Number.isInteger(feed.unreadCount) || typeof feed.html !== 'string') {
+                throw new Error('The notification refresh returned an invalid response.');
+            }
+
+            const badge = document.getElementById('notificationUnreadBadge');
+            const notificationItems = document.getElementById('notificationItems');
+            button.setAttribute('aria-label', `Notifications, ${feed.unreadCount} unread`);
+            badge.textContent = feed.unreadCount > 99 ? '99+' : String(feed.unreadCount);
+            badge.classList.toggle('hidden', feed.unreadCount === 0);
+            notificationItems.innerHTML = feed.html;
+        } catch (error) {
+            console.error('Unable to refresh notifications.', error);
+        }
+    }
+
+    if (document.getElementById('notificationButton')) {
+        window.setInterval(refreshNotificationFeed, 15000);
     }
 
     function closeNotificationModal() {
@@ -233,38 +275,8 @@
                     </button>
                 </div>
 
-                <div class="max-h-96 overflow-y-auto" aria-live="polite">
-                    @forelse ($recentNotifications as $notification)
-                        @php($notificationData = $notification->data)
-                        <div class="border-b border-gray-100 px-4 py-3 {{ $notification->read_at ? 'bg-white' : 'bg-green-50/60' }}">
-                            <div class="flex items-start">
-                                <span class="mr-3 mt-2 h-2.5 w-2.5 flex-shrink-0 rounded-full {{ $notification->read_at ? 'bg-gray-300' : 'bg-green-600' }}" aria-hidden="true"></span>
-                                <div class="min-w-0 flex-1">
-                                    @if (! empty($notificationData['url']))
-                                        <a href="{{ $notificationData['url'] }}" class="text-sm font-semibold text-gray-900 hover:text-green-700">
-                                            {{ $notificationData['title'] ?? 'Notification' }}
-                                        </a>
-                                    @else
-                                        <p class="text-sm font-semibold text-gray-900">{{ $notificationData['title'] ?? 'Notification' }}</p>
-                                    @endif
-                                    <p class="mt-1 text-sm text-gray-600">{{ $notificationData['message'] ?? 'You have a new notification.' }}</p>
-                                    <div class="mt-2 flex items-center justify-between gap-3">
-                                        <p class="text-xs text-gray-400">{{ $notification->created_at?->diffForHumans() ?? '—' }}</p>
-                                        @unless ($notification->read_at)
-                                            <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
-                                                @csrf
-                                                <button type="submit" class="text-xs font-semibold text-green-700 hover:text-green-900">
-                                                    Mark as read
-                                                </button>
-                                            </form>
-                                        @endunless
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    @empty
-                        <p class="px-4 py-8 text-center text-sm text-gray-500">You have no notifications.</p>
-                    @endforelse
+                <div id="notificationItems" class="max-h-96 overflow-y-auto" aria-live="polite">
+                    @include('partials.notification_items', ['notifications' => $recentNotifications])
                 </div>
             </div>
             <div class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">

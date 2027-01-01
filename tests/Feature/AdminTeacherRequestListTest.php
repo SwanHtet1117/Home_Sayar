@@ -6,6 +6,7 @@ use App\Models\TeacherRequest;
 use App\Models\TeacherProfile;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Models\Wallet;
 use App\Notifications\TeacherRequestApprovedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -102,17 +103,73 @@ class AdminTeacherRequestListTest extends TestCase
     public function test_admin_dashboard_shows_live_teacher_request_totals_and_recent_submissions(): void
     {
         $admin = $this->createAdmin();
+        Wallet::query()->create([
+            'user_id' => $admin->id,
+            'balance' => '20000.00',
+        ]);
         $request = $this->createTeacherRequest('Mya Parent', 'math', 'onsite');
 
         $this->actingAs($admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
+            ->assertViewHas('walletBalance', 20000.0)
             ->assertViewHas('totalTeacherRequests', 1)
             ->assertViewHas('pendingTeacherRequests', 1)
             ->assertViewHas('recentTeacherRequests', fn ($requests) => $requests->contains('id', $request->id))
             ->assertSee('Mya Parent')
             ->assertSee('Mathematics')
+            ->assertSee('MMK 20K')
+            ->assertSee('Record Teacher Payout')
+            ->assertSee('href="'.route('admin.teacher-payouts.create').'"', false)
+            ->assertDontSee('id="teacher-payout-modal"', false)
             ->assertSee('Parent request submitted by Mya Parent.');
+    }
+
+    public function test_admin_dashboard_shows_real_recent_teacher_profiles(): void
+    {
+        $admin = $this->createAdmin();
+        $teacherUser = User::factory()->create();
+        $now = now();
+        $cityId = DB::table('cities')->insertGetId([
+            'name' => 'Yangon',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $townshipId = DB::table('townships')->insertGetId([
+            'city_id' => $cityId,
+            'name' => 'Kamayut',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $subjectId = DB::table('subjects')->insertGetId([
+            'slug' => 'physics',
+            'name' => 'Physics',
+            'category_id' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $teacher = TeacherProfile::query()->create([
+            'user_id' => $teacherUser->id,
+            'name' => 'Real Teacher',
+            'city_id' => $cityId,
+            'township_id' => $townshipId,
+            'preferred_subject_ids' => [$subjectId],
+            'status' => 'approved',
+            'annual_membership_expires_at' => today()->addYear(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertViewHas('recentTeachers', fn ($teachers) => $teachers->contains('id', $teacher->id))
+            ->assertSee('Real Teacher')
+            ->assertSee($teacher->teacher_code)
+            ->assertSee('Physics')
+            ->assertSee('Kamayut')
+            ->assertSee('Approved · Membership active')
+            ->assertDontSee('ဦးမင်းသူ')
+            ->assertDontSee('ဒေါ်သီရိမောင်')
+            ->assertDontSee('ဦးထွန်းအောင်');
     }
 
     public function test_non_admin_cannot_view_teacher_requests(): void

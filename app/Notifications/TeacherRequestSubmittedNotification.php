@@ -9,6 +9,7 @@ class TeacherRequestSubmittedNotification extends Notification
 {
     public function __construct(
         private readonly TeacherRequest $teacherRequest,
+        private readonly bool $resubmitted = false,
     ) {}
 
     /**
@@ -25,8 +26,10 @@ class TeacherRequestSubmittedNotification extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            'title' => 'New parent teacher request',
-            'message' => $this->teacherRequest->name.' submitted a request for '.$this->teacherRequest->subject.'.',
+            'title' => $this->resubmitted ? 'Parent resubmitted training request' : 'New parent teacher request',
+            'message' => $this->resubmitted
+                ? $this->teacherRequest->name.' resubmitted and updated the training request for '.$this->teacherRequest->subject.'.'
+                : $this->teacherRequest->name.' submitted a request for '.$this->teacherRequest->subject.'.',
             'url' => route('admin.teacher_request_list', [], false),
         ];
     }

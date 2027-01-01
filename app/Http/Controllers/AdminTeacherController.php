@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\TeacherProfile;
 use App\Models\UserRole;
+use App\Notifications\TeacherApplicationApprovedNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -30,7 +31,8 @@ class AdminTeacherController extends Controller
             $search = $validated['search'];
 
             $profilesQuery->where(function ($query) use ($search): void {
-                $query->where('name', 'like', "%{$search}%")
+                $query->where('teacher_code', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%");
             });
@@ -59,7 +61,7 @@ class AdminTeacherController extends Controller
     {
         $this->ensureAdmin();
 
-        $profile->load(['user', 'city', 'township']);
+        $profile->load(['user', 'city', 'township', 'membershipPayments.user', 'membershipPayments.reviewer']);
         $profile->loadAvg('ratings', 'rating');
         $profile->loadCount(['ratings']);
         $subjects = DB::table('subjects')
@@ -87,9 +89,16 @@ class AdminTeacherController extends Controller
             ]);
         }
 
+        foreach (array_values($profile->household_registration_file ?? []) as $index => $path) {
+            $documents->push([
+                'label' => 'Form-66 / household registration '.($index + 1),
+                'url' => route('admin.teachers.documents.download', [$profile, 'household-'.$index]),
+            ]);
+        }
+
         foreach (array_values($profile->other_files ?? []) as $index => $path) {
             $documents->push([
-                'label' => 'Other document '.($index + 1),
+                'label' => 'CV/Work Experiences '.($index + 1),
                 'url' => route('admin.teachers.documents.download', [$profile, 'other-'.$index]),
             ]);
         }
@@ -114,6 +123,8 @@ class AdminTeacherController extends Controller
         } elseif ($document === 'degree' || preg_match('/^degree-(\d+)$/D', $document, $matches) === 1) {
             $index = $document === 'degree' ? 0 : (int) $matches[1];
             $path = array_values($profile->degree_file ?? [])[$index] ?? null;
+        } elseif (preg_match('/^household-(\d+)$/D', $document, $matches) === 1) {
+            $path = array_values($profile->household_registration_file ?? [])[(int) $matches[1]] ?? null;
         } elseif (preg_match('/^other-(\d+)$/D', $document, $matches) === 1) {
             $path = array_values($profile->other_files ?? [])[(int) $matches[1]] ?? null;
         } elseif (preg_match('/^certificate-(\d+)$/D', $document, $matches) === 1) {
@@ -138,11 +149,30 @@ class AdminTeacherController extends Controller
             return back()->withErrors(['user' => 'This teacher profile is not linked to a user account.']);
         }
 
+        if (! $profile->hasActiveAnnualMembership()) {
+            return back()->withErrors([
+                'membership' => 'Verify the teacher annual membership payment before approving this application.',
+            ]);
+        }
+
         $teacherRole = UserRole::query()->where('role', 'teacher')->firstOrFail();
 
         DB::transaction(function () use ($profile, $teacherRole): void {
-            $profile->update(['status' => 'approved']);
-            $profile->user->update(['user_role_id' => $teacherRole->id]);
+            $lockedProfile = TeacherProfile::query()
+                ->whereKey($profile->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedProfile->status === 'approved') {
+                return;
+            }
+
+            $lockedProfile->load('user');
+            abort_unless($lockedProfile->user, 404);
+
+            $lockedProfile->update(['status' => 'approved']);
+            $lockedProfile->user->update(['user_role_id' => $teacherRole->id]);
+            $lockedProfile->user->notify(new TeacherApplicationApprovedNotification($lockedProfile));
         });
 
         return back()->with('success', 'Teacher application approved successfully.');

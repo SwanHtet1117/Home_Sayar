@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TeacherRequest extends Model
 {
@@ -30,12 +31,16 @@ class TeacherRequest extends Model
         'selected_teacher_profile_id',
         'teacher_response_status',
         'teacher_responded_at',
+        'teacher_decline_comment',
+        'resubmitted_at',
+        'training_code',
     ];
 
     protected function casts(): array
     {
         return [
             'teacher_responded_at' => 'datetime',
+            'resubmitted_at' => 'datetime',
         ];
     }
 
@@ -49,6 +54,11 @@ class TeacherRequest extends Model
         return $this->belongsTo(TeacherProfile::class, 'selected_teacher_profile_id');
     }
 
+    public function parentDeposits(): HasMany
+    {
+        return $this->hasMany(ParentDeposit::class);
+    }
+
     public function city(): BelongsTo
     {
         return $this->belongsTo(City::class);
@@ -57,5 +67,10 @@ class TeacherRequest extends Model
     public function township(): BelongsTo
     {
         return $this->belongsTo(Township::class);
+    }
+
+    public function resubmissions(): HasMany
+    {
+        return $this->hasMany(TeacherRequestResubmission::class);
     }
 }

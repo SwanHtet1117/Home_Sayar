@@ -16,6 +16,10 @@ class TeacherRatingController extends Controller
 
         $teachers = TeacherProfile::query()
             ->where('status', 'approved')
+            ->whereDate('annual_membership_expires_at', '>=', today())
+            ->whereHas('user', fn ($query) => $query
+                ->whereNotNull('email_verified_at')
+                ->whereHas('userRole', fn ($roleQuery) => $roleQuery->where('role', 'teacher')))
             ->withAvg('ratings', 'rating')
             ->withCount('ratings')
             ->orderBy('name')
@@ -41,6 +45,10 @@ class TeacherRatingController extends Controller
 
         $teacher = TeacherProfile::query()
             ->where('status', 'approved')
+            ->whereDate('annual_membership_expires_at', '>=', today())
+            ->whereHas('user', fn ($query) => $query
+                ->whereNotNull('email_verified_at')
+                ->whereHas('userRole', fn ($roleQuery) => $roleQuery->where('role', 'teacher')))
             ->findOrFail($validated['teacher_profile_id']);
 
         TeacherRating::query()->updateOrCreate(

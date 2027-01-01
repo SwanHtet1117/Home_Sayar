@@ -58,7 +58,7 @@
                                         data-average="{{ $teacher->ratings_count ? number_format((float) $teacher->ratings_avg_rating, 1, '.', '') : '' }}"
                                         data-count="{{ $teacher->ratings_count }}"
                                         @selected($selectedTeacherId === (string) $teacher->id)
-                                    >{{ $teacher->name }}{{ $existingRating ? ' ('.$existingRating->rating.'/5)' : '' }}</option>
+                                    >{{ $teacher->name }} · {{ $teacher->teacher_code }}{{ $existingRating ? ' ('.$existingRating->rating.'/5)' : '' }}</option>
                                 @endforeach
                             </select>
                             @error('teacher_profile_id') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror

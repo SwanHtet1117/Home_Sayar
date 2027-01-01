@@ -56,7 +56,7 @@
                                         {{ $classNames->get($teacherRequest->class, $teacherRequest->class) }}
                                     </p>
                                     <p>
-                                        <span class="font-semibold">Location:</span>
+                                        <span class="font-semibold">Teaching Location:</span>
                                         {{ collect([$teacherRequest->township?->name, $teacherRequest->city?->name])->filter()->join(', ') ?: 'Not listed' }}
                                     </p>
                                     <p>
@@ -83,11 +83,34 @@
                                     @endif
                                 </div>
                                 <div class="flex shrink-0 flex-col items-start gap-3 md:items-end">
-                                    <span class="rounded-full px-3 py-1 text-sm font-semibold {{ $teacherRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-700' : ($teacherRequest->teacher_response_status === 'declined' ? 'bg-gray-100 text-gray-700' : 'bg-yellow-100 text-yellow-700') }}">
+                                    <span class="rounded-full px-3 py-1 text-sm font-semibold {{ $teacherRequest->teacher_response_status === 'completed' ? 'bg-blue-100 text-blue-700' : ($teacherRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-700' : ($teacherRequest->teacher_response_status === 'declined' ? 'bg-gray-100 text-gray-700' : 'bg-yellow-100 text-yellow-700')) }}">
                                         {{ ucfirst($teacherRequest->teacher_response_status) }}
                                     </span>
+                                    @if (in_array($teacherRequest->teacher_response_status, ['accepted', 'completed'], true))
+                                        <p class="text-sm text-green-800">
+                                            <span class="font-semibold">Training code:</span>
+                                            <span class="font-mono font-bold">{{ $teacherRequest->training_code }}</span>
+                                        </p>
+                                    @endif
+                                    @if ($teacherRequest->teacher_response_status === 'completed')
+                                        <p class="text-sm font-semibold text-blue-800">Request process completed.</p>
+                                    @endif
+                                    @if ($teacherRequest->teacher_response_status === 'declined' && $teacherRequest->teacher_decline_comment)
+                                        <p class="max-w-xs whitespace-pre-line text-right text-sm text-gray-700">
+                                            <span class="font-semibold">Decline comment:</span>
+                                            {{ $teacherRequest->teacher_decline_comment }}
+                                        </p>
+                                    @endif
+                                    @if ($teacherRequest->resubmitted_at)
+                                        <p class="rounded-full bg-purple-100 px-3 py-1 text-sm font-semibold text-purple-800">
+                                            Resubmitted {{ $teacherRequest->resubmitted_at->diffForHumans() }}
+                                        </p>
+                                        <p class="max-w-sm rounded-lg border border-purple-200 bg-purple-50 px-3 py-2 text-sm text-purple-900">
+                                            The parent has edited and resubmitted this request for your review.
+                                        </p>
+                                    @endif
                                     @if ($teacherRequest->teacher_response_status === 'pending')
-                                        <div class="flex gap-2">
+                                        <div class="flex flex-wrap items-start justify-end gap-2">
                                             <form method="POST" action="{{ route('teacher.parent.requests.accept', $teacherRequest) }}">
                                                 @csrf
                                                 @method('PATCH')
@@ -95,13 +118,25 @@
                                                     Accept
                                                 </button>
                                             </form>
-                                            <form method="POST" action="{{ route('teacher.parent.requests.decline', $teacherRequest) }}">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
-                                                    Decline
-                                                </button>
-                                            </form>
+                                            <button type="button" id="decline-button-{{ $teacherRequest->id }}" onclick="showDeclineComment({{ $teacherRequest->id }})" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
+                                                Decline
+                                            </button>
+                                            <div id="decline-comment-panel-{{ $teacherRequest->id }}" class="hidden basis-full">
+                                                <form method="POST" action="{{ route('teacher.parent.requests.decline', $teacherRequest) }}" class="flex flex-col items-end gap-2">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <label for="decline-comment-{{ $teacherRequest->id }}" class="text-sm font-medium text-gray-700">Decline comment</label>
+                                                    <textarea id="decline-comment-{{ $teacherRequest->id }}" name="teacher_decline_comment" rows="3" maxlength="2000" required minlength="3" placeholder="Explain why you cannot accept this request." class="w-64 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-200"></textarea>
+                                                    <div class="flex gap-2">
+                                                        <button type="button" onclick="hideDeclineComment({{ $teacherRequest->id }})" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                                                            Cancel
+                                                        </button>
+                                                        <button type="submit" class="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">
+                                                            Confirm decline
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
                                         </div>
                                     @endif
                                 </div>
@@ -115,5 +150,22 @@
         </div>
     </div>
     @include('partials.footer')
+    <script>
+        function showDeclineComment(requestId) {
+            const panel = document.getElementById(`decline-comment-panel-${requestId}`);
+            const button = document.getElementById(`decline-button-${requestId}`);
+            if (!panel) return;
+            panel.classList.remove('hidden');
+            if (button) button.classList.add('hidden');
+            document.getElementById(`decline-comment-${requestId}`)?.focus();
+        }
+
+        function hideDeclineComment(requestId) {
+            const panel = document.getElementById(`decline-comment-panel-${requestId}`);
+            const button = document.getElementById(`decline-button-${requestId}`);
+            if (panel) panel.classList.add('hidden');
+            if (button) button.classList.remove('hidden');
+        }
+    </script>
 </body>
 </html>

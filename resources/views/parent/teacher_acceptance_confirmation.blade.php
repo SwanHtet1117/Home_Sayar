@@ -25,7 +25,12 @@
             <article class="mb-5 rounded-2xl border border-gray-100 bg-white p-6 shadow-lg">
                 <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                     <div>
-                        <h2 class="text-xl font-bold text-gray-900">{{ $teacherRequest->selectedTeacher?->name ?? 'Teacher profile unavailable' }}</h2>
+                        <h2 class="text-xl font-bold text-gray-900">
+                            {{ $teacherRequest->selectedTeacher?->name ?? 'Teacher profile unavailable' }}
+                            @if ($teacherRequest->selectedTeacher?->teacher_code)
+                                <span class="text-sm font-medium text-gray-500">· {{ $teacherRequest->selectedTeacher->teacher_code }}</span>
+                            @endif
+                        </h2>
                         <p class="mt-1 text-sm text-gray-600">
                             {{ $teacherRequest->subject_name ?? $teacherRequest->subject }} ·
                             {{ $teacherRequest->class_name ?? $teacherRequest->class }} ·
@@ -35,19 +40,29 @@
                             {{ $teacherRequest->teaching_days }} · {{ $teacherRequest->teaching_time }}
                         </p>
                     </div>
-                    <span class="inline-flex w-fit rounded-full px-3 py-1 text-sm font-semibold {{ $teacherRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-800' : ($teacherRequest->teacher_response_status === 'declined' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
+                    <span class="inline-flex w-fit rounded-full px-3 py-1 text-sm font-semibold {{ $teacherRequest->teacher_response_status === 'completed' ? 'bg-blue-100 text-blue-800' : ($teacherRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-800' : ($teacherRequest->teacher_response_status === 'declined' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800')) }}">
                         {{ match ($teacherRequest->teacher_response_status) {
                             'accepted' => 'Accepted',
+                            'completed' => 'Completed',
                             'declined' => 'Declined',
                             default => 'Awaiting teacher',
                         } }}
                     </span>
                 </div>
 
-                @if ($teacherRequest->teacher_response_status === 'accepted')
+                @if ($teacherRequest->teacher_response_status === 'completed')
+                    <div class="mt-5 rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
+                        <p class="font-semibold">Your request process is completed.</p>
+                        <p class="mt-2 font-mono font-bold">{{ $teacherRequest->training_code }}</p>
+                    </div>
+                @elseif ($teacherRequest->teacher_response_status === 'accepted')
                     <div class="mt-5 rounded-xl bg-green-50 p-4">
-                        <p class="font-semibold text-green-900">The teacher accepted your request.</p>
+                        <p class="font-semibold text-green-900">The teacher accepted your request. Your request process is completed.</p>
                         <dl class="mt-3 grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
+                            <div>
+                                <dt class="inline font-semibold">Training code:</dt>
+                                <dd class="inline font-mono font-bold text-green-800">{{ $teacherRequest->training_code }}</dd>
+                            </div>
                             <div>
                                 <dt class="inline font-semibold">Phone:</dt>
                                 <dd class="inline">{{ $teacherRequest->selectedTeacher?->phone ?: 'Not provided' }}</dd>
@@ -64,15 +79,40 @@
                     </div>
                 @elseif ($teacherRequest->teacher_response_status === 'declined')
                     <div class="mt-5 rounded-xl bg-orange-50 p-4 text-sm text-orange-900">
-                        This teacher declined the request. You can choose another teacher from the matches.
+                        <p>This teacher declined the request. You can choose another teacher from the matches.</p>
+                        @if ($teacherRequest->teacher_decline_comment)
+                            <p class="mt-2 whitespace-pre-line"><span class="font-semibold">Teacher comment:</span> {{ $teacherRequest->teacher_decline_comment }}</p>
+                        @endif
                     </div>
-                    <a href="{{ route('parent.teacher_requests.matches', $teacherRequest->id) }}" class="mt-4 inline-flex rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">
-                        View matches
-                    </a>
+                    <div class="mt-4 flex flex-wrap gap-3">
+                        <a href="{{ route('parent.teacher_requests.edit', $teacherRequest) }}" class="inline-flex rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">
+                            Edit and resubmit request
+                        </a>
+                        <form method="POST" action="{{ route('parent.teacher_requests.destroy', $teacherRequest) }}" onsubmit="return confirm('Delete this training request?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="inline-flex rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700">
+                                Delete request
+                            </button>
+                        </form>
+                        <a href="{{ route('parent.teacher_requests.matches', $teacherRequest->id) }}" class="inline-flex rounded-lg border border-green-300 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50">
+                            View matches
+                        </a>
+                    </div>
                 @else
-                    <p class="mt-5 rounded-xl bg-yellow-50 p-4 text-sm text-yellow-900">
-                        The teacher has been notified. This page will show their response when they accept or decline.
-                    </p>
+                    <div class="mt-5 rounded-xl bg-yellow-50 p-4 text-sm text-yellow-900">
+                        <p>The teacher has been notified. This page will show their response when they accept or decline.</p>
+                        <a href="{{ route('parent.teacher_requests.edit', $teacherRequest) }}" class="mt-3 inline-flex rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">
+                            Edit and resubmit request
+                        </a>
+                        <form method="POST" action="{{ route('parent.teacher_requests.destroy', $teacherRequest) }}" class="mt-3" onsubmit="return confirm('Delete this training request?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="inline-flex rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700">
+                                Delete request
+                            </button>
+                        </form>
+                    </div>
                 @endif
             </article>
         @empty

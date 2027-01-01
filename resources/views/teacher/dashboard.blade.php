@@ -92,7 +92,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <p class="text-sm font-medium text-gray-500">စုစုပေါင်း ဝင်ငွေ</p>
-                            <p class="text-3xl font-bold text-gray-800 mt-2">750K</p>
+                            <p class="text-3xl font-bold text-gray-800 mt-2">{{ rtrim(rtrim(number_format($walletBalance / 1000, 2), '0'), '.') }}K</p>
                         </div>
                         <div class="h-14 w-14 rounded-full bg-purple-100 flex items-center justify-center">
                             <svg class="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -102,7 +102,7 @@
                     </div>
                     <div class="mt-4 flex items-center text-sm">
                         <span class="text-purple-600 font-semibold">ကျပ်</span>
-                        <span class="text-gray-500 ml-2">ဤလအတွက်</span>
+                        <span class="text-gray-500 ml-2">Wallet balance</span>
                     </div>
                 </div>
             </div>
@@ -118,7 +118,7 @@
                         လျင်မြန်သော လုပ်ဆောင်ချက်များ
                     </h3>
                     <div class="grid grid-cols-2 gap-4">
-                        <a href="/teacher/profile/detail" class="flex items-center p-4 bg-green-50 rounded-xl hover:bg-green-100 transition-colors duration-200">
+                        <a href="/teacher/profile/detail" class="group flex items-center rounded-xl border border-transparent bg-green-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-green-200 hover:bg-green-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2">
                             <div class="h-10 w-10 rounded-full bg-green-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
@@ -129,7 +129,7 @@
                                 <p class="text-xs text-gray-500">My Profile</p>
                             </div>
                         </a>
-                        <a href="/teacher/profile/edit" class="flex items-center p-4 bg-blue-50 rounded-xl hover:bg-blue-100 transition-colors duration-200">
+                        <a href="/teacher/profile/edit" class="group flex items-center rounded-xl border border-transparent bg-blue-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
                             <div class="h-10 w-10 rounded-full bg-blue-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
@@ -140,7 +140,7 @@
                                 <p class="text-xs text-gray-500">Edit Profile</p>
                             </div>
                         </a>
-                        <a href="/teacher/parent/requests" class="flex items-center p-4 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors duration-200">
+                        <a href="/teacher/parent/requests" class="group flex items-center rounded-xl border border-transparent bg-purple-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-purple-200 hover:bg-purple-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2">
                             <div class="h-10 w-10 rounded-full bg-purple-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
@@ -151,7 +151,7 @@
                                 <p class="text-xs text-gray-500">Requests</p>
                             </div>
                         </a>
-                        <a href="/teacher/attendance/tracking" class="flex items-center p-4 bg-yellow-50 rounded-xl hover:bg-yellow-100 transition-colors duration-200">
+                        <a href="/teacher/attendance/tracking" class="group flex items-center rounded-xl border border-transparent bg-yellow-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-yellow-200 hover:bg-yellow-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500 focus-visible:ring-offset-2">
                             <div class="h-10 w-10 rounded-full bg-yellow-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
@@ -162,7 +162,7 @@
                                 <p class="text-xs text-gray-500">Track Students</p>
                             </div>
                         </a>
-                        <a href="/teacher/payment/verification/list" class="flex items-center p-4 bg-red-50 rounded-xl hover:bg-red-100 transition-colors duration-200">
+                        <a href="/teacher/payment/verification/list" class="group flex items-center rounded-xl border border-transparent bg-red-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-red-200 hover:bg-red-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2">
                             <div class="h-10 w-10 rounded-full bg-red-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 1.343-3 3v1H7a2 2 0 00-2 2v4a2 2 0 002 2h10a2 2 0 002-2v-4a2 2 0 00-2-2h-2v-1c0-1.657-1.343-3-3-3zm0 0V5m0 0a2 2 0 100 4 2 2 0 000-4z"></path>
@@ -173,7 +173,18 @@
                                 <p class="text-xs text-gray-500">Review Payment</p>
                             </div>
                         </a>
-                        <a href="{{ route('teacher.feedback') }}" class="flex items-center p-4 bg-indigo-50 rounded-xl hover:bg-indigo-100 transition-colors duration-200">
+                        <a href="{{ route('teacher.payouts.history') }}" class="group flex items-center rounded-xl border border-transparent bg-gray-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
+                            <div class="mr-3 flex h-10 w-10 items-center justify-center rounded-full bg-gray-600 transition-colors duration-200 group-hover:bg-emerald-600">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zm3 9h4m-4 4h8"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800 transition-colors duration-200 group-hover:text-emerald-800">Review Payout</p>
+                                <p class="text-xs text-gray-500 transition-colors duration-200 group-hover:text-emerald-700">Payout History</p>
+                            </div>
+                        </a>
+                        <a href="{{ route('teacher.feedback') }}" class="group flex items-center rounded-xl border border-transparent bg-indigo-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-indigo-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
                             <div class="h-10 w-10 rounded-full bg-indigo-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16h6M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z"></path>
@@ -184,7 +195,7 @@
                                 <p class="text-xs text-gray-500">Periodic Feedback</p>
                             </div>
                         </a>
-                        <a href="{{ route('teacher.check.in.out') }}" class="flex items-center p-4 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors duration-200">
+                        <a href="{{ route('teacher.check.in.out') }}" class="group flex items-center rounded-xl border border-transparent bg-purple-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-purple-200 hover:bg-purple-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2">
                             <div class="h-10 w-10 rounded-full bg-purple-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
@@ -195,7 +206,7 @@
                                 <p class="text-xs text-gray-500">Attendance & Safety</p>
                             </div>
                         </a>
-                        <a href="{{ route('teacher.chat') }}" class="flex items-center p-4 bg-green-50 rounded-xl hover:bg-green-100 transition-colors duration-200">
+                        <a href="{{ route('teacher.chat') }}" class="group flex items-center rounded-xl border border-transparent bg-green-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-green-200 hover:bg-green-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2">
                             <div class="h-10 w-10 rounded-full bg-green-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
@@ -206,7 +217,7 @@
                                 <p class="text-xs text-gray-500">Chat with Parents</p>
                             </div>
                         </a>
-                        <a href="{{ route('teacher.student.performance') }}" class="flex items-center p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors duration-200">
+                        <a href="{{ route('teacher.student.performance') }}" class="group flex items-center rounded-xl border border-transparent bg-gray-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-gray-200 hover:bg-gray-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 focus-visible:ring-offset-2">
                             <div class="h-10 w-10 rounded-full bg-gray-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -224,31 +235,123 @@
                 <div class="bg-white shadow-lg rounded-2xl p-6 border border-gray-100">
                     <h3 class="text-lg font-bold text-gray-800 mb-4">Recent Activity</h3>
                     <div class="space-y-4">
-                        @forelse ($recentSelectedTeacherRequests as $activityRequest)
-                            @php
-                                $activityAt = $activityRequest->teacher_responded_at ?? $activityRequest->updated_at;
-                            @endphp
-                            <div class="flex items-start">
-                                <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $activityRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-600' : ($activityRequest->teacher_response_status === 'declined' ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-700') }}">
-                                    <span class="text-sm font-bold" aria-hidden="true">{{ $activityRequest->teacher_response_status === 'accepted' ? '✓' : ($activityRequest->teacher_response_status === 'declined' ? '!' : '•') }}</span>
+                        @forelse ($recentTeacherActivities as $activity)
+                            @if ($activity['type'] === 'parent_deposit')
+                                @php
+                                    $activityDeposit = $activity['data'];
+                                    $depositEventLabel = match ($activity['event']) {
+                                        'teacher_approved' => 'Teacher approved',
+                                        'admin_reviewed' => $activityDeposit->status === 'approved' ? 'Admin verified' : 'Admin rejected',
+                                        default => 'Payment submitted',
+                                    };
+                                    $depositActivityMessage = match ($activity['event']) {
+                                        'teacher_approved' => 'You approved '.$activityDeposit->user->name.'\'s '.number_format((float) $activityDeposit->amount, 2).' MMK training payment.',
+                                        'admin_reviewed' => ($activityDeposit->verifier?->name ?? 'Admin').' '.($activityDeposit->status === 'approved' ? 'verified' : 'rejected').' '.$activityDeposit->user->name.'\'s '.number_format((float) $activityDeposit->amount, 2).' MMK training payment.',
+                                        default => $activityDeposit->user->name.' submitted a '.number_format((float) $activityDeposit->amount, 2).' MMK payment for your training.',
+                                    };
+                                    $depositActivityColor = match ($activity['event']) {
+                                        'teacher_approved' => 'bg-blue-100 text-blue-700',
+                                        'admin_reviewed' => $activityDeposit->status === 'approved' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700',
+                                        default => 'bg-yellow-100 text-yellow-700',
+                                    };
+                                    $depositActivityIcon = match ($activity['event']) {
+                                        'teacher_approved' => '✓',
+                                        'admin_reviewed' => $activityDeposit->status === 'approved' ? '✓' : '!',
+                                        default => '•',
+                                    };
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $depositActivityColor }}">
+                                        <span class="text-sm font-bold" aria-hidden="true">{{ $depositActivityIcon }}</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-800">{{ $depositActivityMessage }}</p>
+                                        <p class="text-xs text-gray-600">{{ $activityDeposit->training_code }} · {{ $depositEventLabel }}</p>
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
                                 </div>
-                                <div class="flex-1">
-                                    <p class="text-sm text-gray-800">
-                                        @if ($activityRequest->teacher_response_status === 'accepted')
-                                            You accepted a request from {{ $activityRequest->name }}.
-                                        @elseif ($activityRequest->teacher_response_status === 'declined')
-                                            You declined a request from {{ $activityRequest->name }}.
-                                        @else
-                                            {{ $activityRequest->name }} selected you for a tutoring request.
-                                        @endif
-                                    </p>
-                                    <p class="text-xs text-gray-600">
-                                        {{ $activityRequest->subject_name ?? $activityRequest->subject }} ·
-                                        {{ $activityRequest->class_name ?? $activityRequest->class }}
-                                    </p>
-                                    <p class="text-xs text-gray-500">{{ $activityAt?->diffForHumans() ?? '—' }}</p>
+                            @elseif ($activity['type'] === 'teacher_membership')
+                                @php
+                                    $membershipPayment = $activity['data'];
+                                    $isMembershipReview = $activity['event'] === 'reviewed';
+                                    $membershipApproved = $membershipPayment->status === 'approved';
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $isMembershipReview ? ($membershipApproved ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700') : 'bg-yellow-100 text-yellow-700' }}">
+                                        <span class="text-sm font-bold" aria-hidden="true">{{ $isMembershipReview ? ($membershipApproved ? '✓' : '!') : '₭' }}</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-800">
+                                            @if ($isMembershipReview)
+                                                {{ $membershipPayment->reviewer?->name ?? 'Admin' }} {{ $membershipApproved ? 'approved' : 'rejected' }} your annual membership payment.
+                                            @else
+                                                You submitted an annual membership payment for admin review.
+                                            @endif
+                                        </p>
+                                        <p class="text-xs text-gray-600">
+                                            {{ number_format((float) $membershipPayment->amount) }} MMK · {{ $membershipPayment->transaction_code }} · {{ ucfirst($membershipPayment->status) }}
+                                        </p>
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
                                 </div>
-                            </div>
+                            @elseif ($activity['type'] === 'teacher_payout')
+                                @php
+                                    $activityPayout = $activity['data'];
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
+                                        <span class="text-sm font-bold" aria-hidden="true">₭</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-800">
+                                            You received {{ number_format((float) $activityPayout->amount, 2) }} MMK for training {{ $activityPayout->training_code }}.
+                                        </p>
+                                        <p class="text-xs text-gray-600">
+                                            {{ $activityPayout->teacher_code }} · Reference {{ $activityPayout->transaction_code }}
+                                        </p>
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
+                                </div>
+                            @elseif ($activity['type'] === 'request_notification')
+                                @php
+                                    $notificationData = $activity['data'];
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+                                        <span class="text-sm font-bold" aria-hidden="true">•</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-semibold text-gray-800">{{ $notificationData['title'] ?? 'New teacher request' }}</p>
+                                        <p class="text-sm text-gray-800">{{ $notificationData['message'] ?? '' }}</p>
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
+                                </div>
+                            @else
+                                @php
+                                    $activityRequest = $activity['data'];
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $activityRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-600' : ($activityRequest->teacher_response_status === 'declined' ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-700') }}">
+                                        <span class="text-sm font-bold" aria-hidden="true">{{ $activityRequest->teacher_response_status === 'accepted' ? '✓' : ($activityRequest->teacher_response_status === 'declined' ? '!' : '•') }}</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-800">
+                                            @if ($activityRequest->teacher_response_status === 'accepted')
+                                                You accepted a request from {{ $activityRequest->name }}.
+                                            @elseif ($activityRequest->teacher_response_status === 'declined')
+                                                You declined a request from {{ $activityRequest->name }}.
+                                            @else
+                                                {{ $activityRequest->name }} selected you for a tutoring request.
+                                            @endif
+                                        </p>
+                                        <p class="text-xs text-gray-600">
+                                            {{ $activityRequest->subject_name ?? $activityRequest->subject }} ·
+                                            {{ $activityRequest->class_name ?? $activityRequest->class }}
+                                        </p>
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
+                                </div>
+                            @endif
                         @empty
                             <p class="py-4 text-sm text-gray-500">No recent parent request activity.</p>
                         @endforelse
@@ -270,6 +373,7 @@
                                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700">Subject / class</th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700">Location / schedule</th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700">Accepted</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700">Training code</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-200">
@@ -293,6 +397,9 @@
                                         </td>
                                         <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-600">
                                             {{ $acceptedRequest->teacher_responded_at?->format('Y-m-d H:i') ?? '—' }}
+                                        </td>
+                                        <td class="whitespace-nowrap px-4 py-4 font-mono text-sm font-semibold text-green-800">
+                                            {{ $acceptedRequest->training_code }}
                                         </td>
                                     </tr>
                                 @endforeach

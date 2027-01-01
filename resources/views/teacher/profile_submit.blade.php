@@ -19,6 +19,12 @@
                 <h2 class="text-xl font-bold text-gray-800">ဆရာအဖြစ်လျှောက်ထားသူ၏ အချက်အလက်များ ဖြည့်သွင်းရန်</h2>
             </div>
 
+            @if (session('teacherCode'))
+                <div class="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800" role="status">
+                    Your teacher code is <strong>{{ session('teacherCode') }}</strong>. Keep it to distinguish your profile from teachers with the same name.
+                </div>
+            @endif
+
             <form action="{{ route('teacher.profile.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
                 @csrf
                 <!-- Personal/Contact Information -->
@@ -255,10 +261,49 @@
                     </div>
                 </div>
 
+                <section class="rounded-xl border border-green-200 bg-green-50 p-4">
+                    <h3 class="text-lg font-semibold text-gray-800">Payout account details</h3>
+                    <p class="mt-1 text-sm text-gray-600">These details are private and used by admins to process your training-fee payouts.</p>
+                    <div class="mt-4 grid gap-4 md:grid-cols-2">
+                        <div>
+                            <label for="payout_payment_method" class="mb-1 block text-sm font-medium text-gray-700">Preferred payout method</label>
+                            <select id="payout_payment_method" name="payout_payment_method" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm">
+                                <option value="">Select a method</option>
+                                <option value="kpay" @selected(old('payout_payment_method') === 'kpay')>KPay</option>
+                                <option value="cb_pay" @selected(old('payout_payment_method') === 'cb_pay')>CB Pay</option>
+                                <option value="aya_pay" @selected(old('payout_payment_method') === 'aya_pay')>AYA Pay</option>
+                                <option value="bank_transfer" @selected(old('payout_payment_method') === 'bank_transfer')>Bank transfer</option>
+                                <option value="other" @selected(old('payout_payment_method') === 'other')>Other</option>
+                            </select>
+                            @error('payout_payment_method') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="payout_account_name" class="mb-1 block text-sm font-medium text-gray-700">Account holder name</label>
+                            <input id="payout_account_name" name="payout_account_name" type="text" maxlength="120" value="{{ old('payout_account_name') }}" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm">
+                            @error('payout_account_name') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="payout_account_number" class="mb-1 block text-sm font-medium text-gray-700">Account number / phone number</label>
+                            <input id="payout_account_number" name="payout_account_number" type="text" maxlength="120" autocomplete="off" value="{{ old('payout_account_number') }}" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm">
+                            @error('payout_account_number') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="payout_bank_name" class="mb-1 block text-sm font-medium text-gray-700">Bank / wallet provider</label>
+                            <input id="payout_bank_name" name="payout_bank_name" type="text" maxlength="120" value="{{ old('payout_bank_name') }}" placeholder="Required for bank transfer or other" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm">
+                            @error('payout_bank_name') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="payout_other_details" class="mb-1 block text-sm font-medium text-gray-700">Additional payout details</label>
+                            <textarea id="payout_other_details" name="payout_other_details" rows="2" maxlength="500" class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 shadow-sm">{{ old('payout_other_details') }}</textarea>
+                            @error('payout_other_details') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+                </section>
+
                 <!-- Document Uploads -->
                 <div class="bg-gray-50 rounded-xl p-4 border border-3">
                     <label class="block text-lg font-semibold text-gray-700 mb-3"> အထောက်အထားစာရွက်စာတမ်းများ</label>
-                    <p class="text-xs text-gray-500 mb-3">* NRC ကတ်ပြား၊ ဘွဲ့လက်မှတ်နှင့် အခြားသက်သေခံစာရွက်များ တင်ပေးပါ</p>                    
+                    <p class="text-s text-gray-500 mb-3">* NRC ကတ်ပြား၊ အိမ်ထောင်စုစာရင်း၊ ဘွဲ့လက်မှတ်နှင့် အခြားသက်သေခံစာရွက်များ တင်ပေးပါ</p>                    
                     <div class="space-y-4">
                         <!-- NRC Upload -->
                         <div class="border-2 border-dashed border-green-300 rounded-lg p-4 hover:border-green-500 transition-colors">
@@ -271,6 +316,19 @@
                                 @endforeach
                             @endforeach
                             <p class="text-sm text-green-600 mt-1">Format: JPG, PNG, PDF (အများဆုံး 5MB) NRC ရှေ့(သို့)နောက် ကို Profile ကို Edit လုပ်တဲ့အခါထပ်ထည့်ပေးပါ</p>
+                        </div>
+
+                        <!-- Household Registration Upload -->
+                        <div class="border-2 border-dashed border-green-300 rounded-lg p-4 hover:border-green-500 transition-colors">
+                            <label for="household_registration_file" class="block text-sm font-medium text-gray-700 mb-2">form-66/အိမ်ထောင်စုစာရင်း (Household Registration)</label>
+                            <input type="file" id="household_registration_file" name="household_registration_file[]" accept="image/*,.pdf" multiple class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 transition-colors">
+                            @error('household_registration_file') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                            @foreach ($errors->get('household_registration_file.*') as $messages)
+                                @foreach ($messages as $message)
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @endforeach
+                            @endforeach
+                            <p class="text-sm text-green-600 mt-1">Format: JPG, PNG, PDF (အများဆုံး 5MB) Form66 ရှေ့(သို့)နောက်ကို Profile Edit လုပ်တဲ့အခါထပ်ထည့်ပေးပါ</p>
                         </div>
 
                         <!-- Degree Upload -->
@@ -299,9 +357,9 @@
                             <p class="text-sm text-green-600 mt-1">Format: JPG, PNG, PDF (အများဆုံး 5MB) တစ်ခုထက်ပိုပါက Profile ကို Edit လုပ်တဲ့အခါထပ်ထည့်ပေးပါ</p>
                         </div>
 
-                        <!-- Other Documents Upload -->
+                        <!-- CV / Work Experiences Upload -->
                         <div class="border-2 border-dashed border-green-300 rounded-lg p-4 hover:border-green-500 transition-colors">
-                            <label class="block text-sm font-medium text-gray-700 mb-2">အခြားစာရွက်စာတမ်းများ (Other Documents)</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">CV/Work Experiences</label>
                             <input type="file" name="other_files[]" accept="image/*,.pdf" multiple class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 transition-colors">
                             @error('other_files') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                             @foreach ($errors->get('other_files.*') as $messages)

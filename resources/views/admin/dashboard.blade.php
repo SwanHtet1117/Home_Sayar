@@ -92,6 +92,14 @@
             box-shadow: 0 10px 20px rgba(6, 78, 59, 0.08);
         }
 
+        .dashboard-action-payout {
+            border-color: #e1dedef0;
+        }
+
+        .dashboard-action-payout:hover {
+            border-color: #47e5abe6;
+        }
+
         .dashboard-activity-list > div {
             padding-bottom: 1rem;
             border-bottom: 1px solid #eef2f0;
@@ -286,7 +294,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <p class="text-sm font-medium text-gray-500">Total Income</p>
-                            <p class="mt-2 text-2xl font-bold text-gray-800">MMK 0.00</p>
+                            <p class="mt-2 text-2xl font-bold text-gray-800">MMK {{ rtrim(rtrim(number_format($walletBalance / 1000, 2), '0'), '.') }}K</p>
                         </div>
                         <div class="h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center">
                             <svg class="h-7 w-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -295,7 +303,7 @@
                         </div>
                     </div>
                     <div class="mt-3 flex items-center text-sm">
-                        <span class="text-gray-500">No income data available</span>
+                        <span class="text-gray-500">Current admin wallet balance</span>
                     </div>
                 </div>                
 
@@ -321,6 +329,17 @@
                             <div>
                                 <p class="text-sm font-semibold text-gray-800">ဆရာ စာရင်း</p>
                                 <p class="text-xs text-gray-500">Teacher List</p>
+                            </div>
+                        </a>
+                        <a href="{{ route('admin.teacher-payouts.create') }}" class="dashboard-action dashboard-action-payout flex w-full items-center rounded-xl p-4 text-left">
+                            <div class="mr-3 flex h-10 w-10 bg-red-500 items-center justify-center rounded-full bg-emerald-600">
+                                <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-green-900">ဆရာ လစာထုတ်ပေးရန်</p>
+                                <p class="text-xs text-green-800">Record Teacher Payout</p>
                             </div>
                         </a>
                         <a href="{{ route('admin.teacher_request_list') }}" class="dashboard-action flex items-center p-4 rounded-xl">
@@ -397,36 +416,125 @@
                 <div class="dashboard-panel bg-white p-6">
                     <h3 class="text-lg font-bold text-gray-800 mb-4">Recent Activity</h3>
                     <div class="dashboard-activity-list space-y-4">
-                        @forelse ($recentTeacherRequests as $activityRequest)
-                            @php
-                                $teacherResponse = match ($activityRequest->teacher_response_status) {
-                                    'pending' => 'Awaiting teacher response',
-                                    'accepted' => 'Teacher accepted',
-                                    'declined' => 'Teacher declined',
-                                    default => 'No teacher selected',
-                                };
-                            @endphp
-                            <div class="flex items-start">
-                                <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2m-3 7h3m-3 4h3"></path>
-                                    </svg>
-                                </div>
-                                <div class="flex-1">
-                                    <p class="text-sm text-gray-800">Parent request submitted by {{ $activityRequest->name }}.</p>
-                                    <p class="text-xs text-gray-600">
-                                        {{ $activityRequest->subject_name ?? $activityRequest->subject }} ·
-                                        {{ $activityRequest->class_name ?? $activityRequest->class }} ·
-                                        {{ $teacherResponse }}
-                                        @if ($activityRequest->selected_teacher_name)
-                                            ({{ $activityRequest->selected_teacher_name }})
+                        @forelse ($recentAdminActivities as $activity)
+                            @if ($activity['type'] === 'parent_deposit')
+                                @php
+                                    $activityDeposit = $activity['data'];
+                                    $depositMethodLabel = match ($activityDeposit->payment_method) {
+                                        'kpay' => 'KPay',
+                                        'cb_pay' => 'CB Pay',
+                                        'aya_pay' => 'AYA Pay',
+                                        default => 'bank transfer',
+                                    };
+                                    $depositStatusLabel = match ($activityDeposit->status) {
+                                        'approved' => 'approved',
+                                        'rejected' => 'rejected',
+                                        'teacher_approved' => 'teacher approved, awaiting admin verification',
+                                        default => 'awaiting teacher approval',
+                                    };
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $activityDeposit->status === 'approved' ? 'bg-green-100 text-green-600' : ($activityDeposit->status === 'rejected' ? 'bg-red-100 text-red-600' : ($activityDeposit->status === 'teacher_approved' ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700')) }}">
+                                        <span class="text-sm font-bold" aria-hidden="true">₭</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        @if ($activity['event'] === 'submitted')
+                                            <p class="text-sm text-gray-800">
+                                                {{ $activityDeposit->user->name }} submitted a {{ number_format((float) $activityDeposit->amount, 2) }} MMK {{ $depositMethodLabel }} deposit.
+                                            </p>
+                                            <p class="text-xs text-gray-600">{{ $activityDeposit->training_code }} · {{ $depositStatusLabel }}</p>
+                                        @elseif ($activity['event'] === 'teacher_approved')
+                                            <p class="text-sm text-gray-800">
+                                                {{ $activityDeposit->teacherApprover?->name ?? 'Teacher' }} approved {{ $activityDeposit->user->name }}'s {{ number_format((float) $activityDeposit->amount, 2) }} MMK training payment.
+                                            </p>
+                                            <p class="text-xs text-gray-600">{{ $activityDeposit->training_code }} · Teacher approved</p>
+                                        @else
+                                            <p class="text-sm text-gray-800">
+                                                {{ $activityDeposit->verifier?->name ?? 'Admin' }} {{ $activityDeposit->status === 'approved' ? 'verified' : 'rejected' }} {{ $activityDeposit->user->name }}'s {{ number_format((float) $activityDeposit->amount, 2) }} MMK training payment.
+                                            </p>
+                                            <p class="text-xs text-gray-600">{{ $activityDeposit->training_code }} · Admin {{ $activityDeposit->status === 'approved' ? 'verified' : 'rejected' }}</p>
                                         @endif
-                                    </p>
-                                    <p class="text-xs text-gray-500">{{ $activityRequest->created_at?->diffForHumans() ?? '—' }}</p>
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
                                 </div>
-                            </div>
+                            @elseif ($activity['type'] === 'teacher_membership')
+                                @php
+                                    $membershipPayment = $activity['data'];
+                                    $membershipStatusLabel = ucfirst($membershipPayment->status);
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $membershipPayment->status === 'approved' ? 'bg-green-100 text-green-700' : ($membershipPayment->status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700') }}">
+                                        <span class="text-sm font-bold" aria-hidden="true">₭</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        @if ($activity['event'] === 'submitted')
+                                            <p class="text-sm text-gray-800">
+                                                {{ $membershipPayment->user->name }} submitted an annual membership payment.
+                                            </p>
+                                            <p class="text-xs text-gray-600">
+                                                {{ number_format((float) $membershipPayment->amount) }} MMK · {{ $membershipPayment->transaction_code }} · Pending admin review
+                                            </p>
+                                        @else
+                                            <p class="text-sm text-gray-800">
+                                                {{ $membershipPayment->reviewer?->name ?? 'Admin' }} {{ $membershipPayment->status === 'approved' ? 'approved' : 'rejected' }} {{ $membershipPayment->user->name }}'s annual membership payment.
+                                            </p>
+                                            <p class="text-xs text-gray-600">
+                                                {{ number_format((float) $membershipPayment->amount) }} MMK · {{ $membershipPayment->transaction_code }} · {{ $membershipStatusLabel }}
+                                            </p>
+                                        @endif
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
+                                </div>
+                            @elseif ($activity['type'] === 'teacher_payout')
+                                @php
+                                    $activityPayout = $activity['data'];
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
+                                        <span class="text-sm font-bold" aria-hidden="true">₭</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-800">
+                                            You transferred {{ number_format((float) $activityPayout->amount, 2) }} MMK to {{ $activityPayout->teacher_name }}.
+                                        </p>
+                                        <p class="text-xs text-gray-600">
+                                            {{ $activityPayout->teacher_code }} · {{ $activityPayout->training_code }} · Reference {{ $activityPayout->transaction_code }}
+                                        </p>
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
+                                </div>
+                            @else
+                                @php
+                                    $activityRequest = $activity['data'];
+                                    $teacherResponse = match ($activityRequest->teacher_response_status) {
+                                        'pending' => 'Awaiting teacher response',
+                                        'accepted' => 'Teacher accepted',
+                                        'declined' => 'Teacher declined',
+                                        default => 'No teacher selected',
+                                    };
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2m-3 7h3m-3 4h3"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-800">Parent request submitted by {{ $activityRequest->name }}.</p>
+                                        <p class="text-xs text-gray-600">
+                                            {{ $activityRequest->subject_name ?? $activityRequest->subject }} ·
+                                            {{ $activityRequest->class_name ?? $activityRequest->class }} ·
+                                            {{ $teacherResponse }}
+                                            @if ($activityRequest->selected_teacher_name)
+                                                ({{ $activityRequest->selected_teacher_name }}{{ $activityRequest->selected_teacher_code ? ' · '.$activityRequest->selected_teacher_code : '' }})
+                                            @endif
+                                        </p>
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
+                                </div>
+                            @endif
                         @empty
-                            <p class="py-4 text-sm text-gray-500">No recent teacher request activity.</p>
+                            <p class="py-4 text-sm text-gray-500">No recent activity.</p>
                         @endforelse
                     </div>
                 </div>
@@ -507,71 +615,53 @@
                                 <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">အခြေအနေ</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr class="hover:bg-green-50 transition-colors duration-200">
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center">
-                                        <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-sm">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                            </svg>
+                        <tbody class="divide-y divide-gray-200 bg-white">
+                            @forelse ($recentTeachers as $teacher)
+                                <tr class="transition-colors duration-200 hover:bg-green-50">
+                                    <td class="whitespace-nowrap px-6 py-4">
+                                        <div class="flex items-center">
+                                            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-green-600">
+                                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7-7h14a7 7 0 00-7-7z"></path>
+                                                </svg>
+                                            </div>
+                                            <div class="ml-3">
+                                                <a href="{{ route('admin.teachers.show', $teacher) }}" class="text-sm font-medium text-gray-900 hover:text-green-700">
+                                                    {{ $teacher->name }}
+                                                </a>
+                                                <div class="text-xs text-gray-500">{{ $teacher->teacher_code ?: 'No teacher code' }}</div>
+                                            </div>
                                         </div>
-                                        <div class="ml-3">
-                                            <div class="text-sm font-medium text-gray-900">ဦးမင်းသူ</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">ရူပဗေဒ</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">ကမာရွတ်</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                                        ✓ Verified
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr class="hover:bg-green-50 transition-colors duration-200">
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center">
-                                        <div class="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-bold text-sm">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                            </svg>
-                                        </div>
-                                        <div class="ml-3">
-                                            <div class="text-sm font-medium text-gray-900">ဒေါ်သီရိမောင်</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">အင်္ဂလိပ်စာ</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">ရန်ကင်း</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                                        Pending
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr class="hover:bg-green-50 transition-colors duration-200">
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center">
-                                        <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-sm">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                            </svg>
-                                        </div>
-                                        <div class="ml-3">
-                                            <div class="text-sm font-medium text-gray-900">ဦးထွန်းအောင်</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">သင်္ချာ</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">မရမ်းကုန်း</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                        X Banned
-                                    </span>
-                                </td>
-                            </tr>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-gray-500">
+                                        {{ collect($teacher->preferred_subject_ids ?? [])->map(fn ($subjectId) => $recentTeacherSubjects->get($subjectId))->filter()->join(', ') ?: ($teacher->other_subjects ?: '—') }}
+                                    </td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
+                                        {{ $teacher->township?->name ?: $teacher->city?->name ?: '—' }}
+                                    </td>
+                                    <td class="whitespace-nowrap px-6 py-4">
+                                        @if ($teacher->user?->isBanned())
+                                            <span class="inline-flex rounded-full bg-red-100 px-2 py-1 text-xs font-semibold leading-5 text-red-800">Banned</span>
+                                        @elseif ($teacher->status === 'approved' && $teacher->hasActiveAnnualMembership())
+                                            <span class="inline-flex rounded-full bg-green-100 px-2 py-1 text-xs font-semibold leading-5 text-green-800">Approved · Membership active</span>
+                                        @elseif ($teacher->status === 'approved' && $teacher->isAnnualMembershipExpired())
+                                            <span class="inline-flex rounded-full bg-red-100 px-2 py-1 text-xs font-semibold leading-5 text-red-800">Membership expired</span>
+                                        @elseif ($teacher->status === 'approved')
+                                            <span class="inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold leading-5 text-amber-800">Membership unpaid</span>
+                                        @else
+                                            <span class="inline-flex rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold leading-5 text-gray-800">{{ ucfirst($teacher->status) }}</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="px-6 py-8 text-center text-sm text-gray-500">
+                                        No teacher applications have been submitted yet.
+                                    </td>
+                                </tr>
+                            @endforelse
                         </tbody>
+
                     </table>
                 </div>
             </div>

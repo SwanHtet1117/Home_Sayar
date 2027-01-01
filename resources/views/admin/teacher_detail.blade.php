@@ -36,6 +36,7 @@
                     <div>
                         <p class="text-sm font-medium text-green-100">Teacher application</p>
                         <h1 class="mt-1 text-2xl font-bold">{{ $profile->name }}</h1>
+                        <p class="mt-1 text-sm font-medium text-green-100">Teacher code: {{ $profile->teacher_code }}</p>
                         <p class="mt-1 text-sm text-green-100">{{ $profile->email ?: 'No email provided' }}</p>
                         @php
                             $ratingAverage = (float) ($profile->ratings_avg_rating ?? 0);
@@ -64,7 +65,7 @@
                                 {{ ucfirst($profile->status) }}
                             </span>
                         @endif
-                        @if ($profile->status === 'pending' && $profile->user && ! $profile->user->is(auth()->user()))
+                        @if ($profile->status === 'pending' && $profile->hasActiveAnnualMembership() && $profile->user && ! $profile->user->is(auth()->user()))
                             <form method="POST" action="{{ route('admin.teachers.approve', $profile) }}" onsubmit="return confirm('Approve this teacher application?');">
                                 @csrf
                                 @method('PATCH')
@@ -72,6 +73,10 @@
                                     Approve application
                                 </button>
                             </form>
+                        @elseif ($profile->status === 'pending')
+                            <span class="rounded-lg bg-yellow-100 px-3 py-2 text-xs font-semibold text-yellow-800">
+                                Annual membership payment must be verified before approval.
+                            </span>
                         @endif
                         @if ($profile->status !== 'rejected' && $profile->status !== 'approved' && $profile->user && ! $profile->user->is(auth()->user()))
                             <form method="POST" action="{{ route('admin.teachers.reject', $profile) }}" onsubmit="return confirm('Reject this teacher application?');">
@@ -140,6 +145,66 @@
                             </dd>
                         </div>
                     </dl>
+                </section>
+
+                <section class="rounded-2xl border border-amber-100 bg-amber-50/50 p-6 shadow-md">
+                    <h2 class="mb-4 text-lg font-semibold text-gray-900">Annual membership payment</h2>
+                    <p class="mb-4 text-sm text-gray-600">
+                        Membership status:
+                        @if ($profile->hasActiveAnnualMembership())
+                            <span class="font-semibold text-green-700">Valid through {{ $profile->annual_membership_expires_at->format('Y-m-d') }}</span>
+                        @elseif ($profile->isAnnualMembershipExpired())
+                            <span class="font-semibold text-red-700">Expired on {{ $profile->annual_membership_expires_at->format('Y-m-d') }}</span>
+                        @else
+                            <span class="font-semibold text-red-700">Unpaid</span>
+                        @endif
+                    </p>
+                    @forelse ($profile->membershipPayments->sortByDesc('created_at') as $payment)
+                        <div class="mb-3 rounded-xl border border-amber-100 bg-white p-4">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                                    <div><dt class="text-gray-500">Applicant</dt><dd class="font-medium text-gray-900">{{ $payment->user->name }}</dd></div>
+                                    <div><dt class="text-gray-500">Amount</dt><dd class="font-medium text-gray-900">{{ number_format((float) $payment->amount) }} MMK</dd></div>
+                                    <div><dt class="text-gray-500">Payment method</dt><dd class="font-medium text-gray-900">{{ strtoupper(str_replace('_', ' ', $payment->payment_method)) }}</dd></div>
+                                    <div><dt class="text-gray-500">Payment date</dt><dd class="font-medium text-gray-900">{{ $payment->payment_date->format('Y-m-d') }}</dd></div>
+                                    <div><dt class="text-gray-500">Transaction code</dt><dd class="font-medium text-gray-900">{{ $payment->transaction_code }}</dd></div>
+                                    <div><dt class="text-gray-500">Status</dt><dd class="font-semibold {{ $payment->status === 'approved' ? 'text-green-700' : ($payment->status === 'rejected' ? 'text-red-700' : 'text-amber-700') }}">{{ ucfirst($payment->status) }}</dd></div>
+                                    @if ($payment->sender_account)
+                                        <div><dt class="text-gray-500">Sender account</dt><dd class="font-medium text-gray-900">{{ $payment->sender_account }}</dd></div>
+                                    @endif
+                                    @if ($payment->notes)
+                                        <div class="sm:col-span-2"><dt class="text-gray-500">Notes</dt><dd class="whitespace-pre-line font-medium text-gray-900">{{ $payment->notes }}</dd></div>
+                                    @endif
+                                </dl>
+                                <a href="{{ route('admin.teacher-membership-payments.receipt', $payment) }}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-green-700 underline hover:text-green-900">Open receipt</a>
+                            </div>
+                            @if ($payment->status === 'pending')
+                                <div class="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-3">
+                                    <form method="POST" action="{{ route('admin.teacher-membership-payments.review', $payment) }}" onsubmit="return confirm('Verify this annual membership payment?');">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status" value="approved">
+                                        <button class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">Verify payment</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('admin.teacher-membership-payments.review', $payment) }}" onsubmit="return confirm('Reject this annual membership payment?');">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status" value="rejected">
+                                        <button class="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Reject payment</button>
+                                    </form>
+                                </div>
+                            @elseif ($payment->reviewer)
+                                <p class="mt-3 text-xs text-gray-500">
+                                    Reviewed by {{ $payment->reviewer->name }}{{ $payment->reviewed_at ? ' on '.$payment->reviewed_at->format('Y-m-d H:i') : '' }}
+                                </p>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="text-sm text-gray-500">No annual membership payments submitted.</p>
+                    @endforelse
+                    @if ($errors->has('membership_payment'))
+                        <p class="mt-2 text-sm text-red-700">{{ $errors->first('membership_payment') }}</p>
+                    @endif
                 </section>
 
                 <section class="rounded-2xl border border-gray-100 bg-white p-6 shadow-md">
@@ -212,6 +277,46 @@
                                     <span class="text-gray-900">—</span>
                                 @endif
                             </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-6 shadow-md">
+                    @php
+                        $payoutMethodLabels = [
+                            'kpay' => 'KPay',
+                            'cb_pay' => 'CB Pay',
+                            'aya_pay' => 'AYA Pay',
+                            'bank_transfer' => 'Bank transfer',
+                            'other' => 'Other',
+                        ];
+                        $payoutMethod = $profile->payout_payment_method;
+                        $payoutMethodLabel = $payoutMethod
+                            ? ($payoutMethodLabels[$payoutMethod] ?? ucfirst(str_replace('_', ' ', $payoutMethod)))
+                            : '—';
+                    @endphp
+                    <h2 class="mb-2 text-lg font-semibold text-gray-900">Teacher payout information</h2>
+                    <p class="mb-5 text-sm text-gray-600">Private receiving details provided for training-fee payouts.</p>
+                    <dl class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        <div>
+                            <dt class="text-sm text-gray-500">Preferred payout method</dt>
+                            <dd class="mt-1 font-medium text-gray-900">{{ $payoutMethodLabel }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-sm text-gray-500">Account holder</dt>
+                            <dd class="mt-1 break-words font-medium text-gray-900">{{ $profile->payout_account_name ?: '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-sm text-gray-500">Bank / wallet provider</dt>
+                            <dd class="mt-1 break-words font-medium text-gray-900">{{ $profile->payout_bank_name ?: '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-sm text-gray-500">Account / phone number</dt>
+                            <dd class="mt-1 break-all font-medium text-gray-900">{{ $profile->payout_account_number ?: '—' }}</dd>
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-3">
+                            <dt class="text-sm text-gray-500">Additional payout details</dt>
+                            <dd class="mt-1 whitespace-pre-line break-words text-gray-900">{{ $profile->payout_other_details ?: '—' }}</dd>
                         </div>
                     </dl>
                 </section>

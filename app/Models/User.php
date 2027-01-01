@@ -43,6 +43,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(TeacherProfile::class);
     }
 
+    public function wallet(): HasOne
+    {
+        return $this->hasOne(Wallet::class);
+    }
+
     public function getRoleAttribute(): ?string
     {
         return $this->userRole?->role;
@@ -55,10 +60,18 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function canApplyForTeacherProfile(): bool
     {
-        return $this->hasVerifiedEmail()
-            && ($this->role === 'basic'
-                || $this->role === 'parent'
-                || ($this->role === 'teacher' && ! $this->hasApprovedTeacherProfile()));
+        if (! $this->hasVerifiedEmail()) {
+            return false;
+        }
+
+        if (! in_array($this->role, ['basic', 'parent', 'teacher'], true)) {
+            return false;
+        }
+
+        $profile = $this->teacherProfile()->first();
+
+        return $profile === null
+            || $profile->status === 'rejected';
     }
 
     public function canAccessRoleFeature(string $role): bool
@@ -67,7 +80,8 @@ class User extends Authenticatable implements MustVerifyEmail
             return false;
         }
 
-        return $role !== 'teacher' || $this->hasApprovedTeacherProfile();
+        return $role !== 'teacher'
+            || ($this->hasApprovedTeacherProfile() && $this->teacherProfile?->hasActiveAnnualMembership());
     }
 
     public function hasApprovedTeacherProfile(): bool

@@ -22,7 +22,7 @@ class TeacherProfileApplicationAccessTest extends TestCase
             ->assertOk();
     }
 
-    public function test_teacher_without_an_approved_profile_can_open_the_application_form(): void
+    public function test_teacher_with_a_pending_profile_cannot_submit_another_application(): void
     {
         $teacherRole = UserRole::query()->where('role', 'teacher')->firstOrFail();
         $teacherUser = User::factory()->create(['user_role_id' => $teacherRole->id]);
@@ -33,11 +33,11 @@ class TeacherProfileApplicationAccessTest extends TestCase
 
         $this->actingAs($teacherUser)
             ->get(route('teacher.profile.submit'))
-            ->assertOk();
+            ->assertForbidden();
 
         $this->actingAs($teacherUser)
             ->post(route('teacher.profile.store'), [])
-            ->assertSessionHasErrors(['name']);
+            ->assertForbidden();
     }
 
     public function test_approved_teacher_cannot_open_or_submit_another_application(): void
@@ -54,11 +54,29 @@ class TeacherProfileApplicationAccessTest extends TestCase
         $this->actingAs($teacherUser)
             ->get(route('teacher.profile.submit'))
             ->assertForbidden()
-            ->assertSeeText('An approved Teacher account cannot submit another teacher application.');
+            ->assertSeeText('A teacher application is already pending or approved.');
 
         $this->actingAs($teacherUser)
             ->post(route('teacher.profile.store'), [])
             ->assertForbidden();
+    }
+
+    public function test_teacher_can_resubmit_a_rejected_application_as_pending(): void
+    {
+        $basicRole = UserRole::query()->where('role', 'basic')->firstOrFail();
+        $user = User::factory()->create(['user_role_id' => $basicRole->id]);
+        $profile = TeacherProfile::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Previously Rejected Teacher',
+            'status' => 'rejected',
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('teacher.profile.store'), ['name' => 'Resubmitted Teacher'])
+            ->assertRedirect();
+
+        $this->assertSame('pending', $profile->fresh()->status);
+        $this->assertSame('Resubmitted Teacher', $profile->fresh()->name);
     }
 
     public function test_verified_parent_account_can_open_and_submit_a_teacher_application(): void

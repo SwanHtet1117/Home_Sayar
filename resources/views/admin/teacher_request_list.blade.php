@@ -137,7 +137,17 @@
                                         } }}
                                     </span>
                                     @if ($teacherRequest->selected_teacher_name)
-                                        <div class="mt-2 text-gray-600">{{ $teacherRequest->selected_teacher_name }}</div>
+                                        <div class="mt-2 text-gray-600">
+                                            {{ $teacherRequest->selected_teacher_name }}
+                                            @if ($teacherRequest->selected_teacher_code)
+                                                <span class="text-xs text-gray-500">· {{ $teacherRequest->selected_teacher_code }}</span>
+                                            @endif
+                                        </div>
+                                    @endif
+                                    @if ($teacherRequest->teacher_response_status === 'accepted' && $teacherRequest->training_code)
+                                        <div class="mt-1 font-mono text-xs font-semibold text-green-700">
+                                            Training code: {{ $teacherRequest->training_code }}
+                                        </div>
                                     @endif
                                 </td>
                                 <td class="min-w-40 px-5 py-4 text-sm text-gray-700">

@@ -29,9 +29,9 @@
                                 Parent accounts cannot submit another parent application. If you believe your account should be eligible, contact support to check its assigned role.
                             </p>
                         @elseif (request()->routeIs('teacher.profile.submit', 'teacher.profile.store'))
-                            <p class="text-lg font-semibold text-gray-900">Teacher applications are available to verified Basic and Parent accounts, and Teachers without an approved profile.</p>
+                            <p class="text-lg font-semibold text-gray-900">A teacher application is already pending or approved.</p>
                             <p class="text-sm leading-6 text-gray-600">
-                                An approved Teacher account cannot submit another teacher application.
+                                You cannot submit another application while it is pending or approved. You may apply again after an admin rejects the application.
                             </p>
                         @else
                             <p class="text-lg font-semibold text-gray-900">You do not have permission to access this page.</p>

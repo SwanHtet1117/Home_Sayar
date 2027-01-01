@@ -40,7 +40,8 @@ class ParentDashboardTeacherRequestsTest extends TestCase
             ->assertSee('Dashboard Test Subject')
             ->assertSee('You submitted a request for Dashboard Test Subject.')
             ->assertSee('Awaiting admin approval')
-            ->assertSee('Dashboard Test Class');
+            ->assertSee('Dashboard Test Class')
+            ->assertSee('ပေးဆောင်မှုမှတ်တမ်း မရှိသေးပါ။');
     }
 
     public function test_parent_can_find_approved_teachers_ranked_for_their_request(): void
@@ -61,6 +62,7 @@ class ParentDashboardTeacherRequestsTest extends TestCase
             'preferred_township_ids' => [$location[1]],
             'teaching_modes' => ['online'],
             'status' => 'approved',
+            'annual_membership_expires_at' => today()->addYearNoOverflow(),
         ]);
 
         $this->actingAs($parent)

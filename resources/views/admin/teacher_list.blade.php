@@ -60,7 +60,7 @@
                                 type="search"
                                 value="{{ request('search') }}"
                                 maxlength="100"
-                                placeholder="Name, email, or phone number"
+                                placeholder="Teacher code, name, email, or phone number"
                                 class="min-w-0 flex-1 rounded-xl border-0 bg-transparent py-3 pl-3 pr-4 text-sm text-gray-900 focus:outline-none focus:ring-0"
                             >
                         </div>
@@ -105,6 +105,7 @@
                             <tr class="align-top hover:bg-green-50">
                                 <td class="px-5 py-4">
                                     <div class="font-semibold text-gray-900">{{ $profile->name }}</div>
+                                    <div class="mt-1 text-xs font-medium text-green-700">{{ $profile->teacher_code }}</div>
                                     <div class="mt-1 text-sm text-gray-500">{{ $profile->email ?: 'No email provided' }}</div>
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4 text-sm text-gray-700">

@@ -69,16 +69,18 @@ class AdminUserController extends Controller
             return back()->withErrors(['user' => 'A parent application must be submitted before approving this role.']);
         }
 
-        if ($role->role === 'teacher' && ! $user->teacherProfile()->exists()) {
-            return back()->withErrors(['user' => 'A teacher application must be submitted before approving this role.']);
+        if ($role->role === 'teacher') {
+            $teacherProfile = $user->teacherProfile()->first();
+            if (! $teacherProfile) {
+                return back()->withErrors(['user' => 'A teacher application must be submitted before approving this role.']);
+            }
+            if ($teacherProfile->status !== 'approved' || ! $teacherProfile->hasActiveAnnualMembership()) {
+                return back()->withErrors(['user' => 'The teacher application must be approved and the annual membership must be valid before assigning the teacher role.']);
+            }
         }
 
         DB::transaction(function () use ($user, $role): void {
             $user->update(['user_role_id' => $role->id]);
-
-            if ($role->role === 'teacher') {
-                $user->teacherProfile()->update(['status' => 'approved']);
-            }
         });
 
         return back()->with('success', 'User role updated successfully.');

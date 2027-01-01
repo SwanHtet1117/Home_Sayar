@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ParentDeposit;
+use App\Models\TeacherMembershipPayment;
+use App\Models\TeacherPayout;
 use App\Models\TeacherProfile;
 use App\Models\TeacherRequest;
+use App\Models\TeacherRequestResubmission;
 use App\Models\User;
+use App\Notifications\ParentDepositNotification;
 use App\Notifications\TeacherRequestSubmittedNotification;
+use App\Notifications\TeacherRequestResubmittedNotification;
 use App\Notifications\TeacherRequestSelectedNotification;
 use App\Notifications\TeacherSelectionStatusNotification;
 use Illuminate\Contracts\View\View;
@@ -13,11 +19,177 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class TeacherRequestController extends Controller
 {
+    public function destroy(Request $request, TeacherRequest $teacherRequest): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($teacherRequest->user_id === $user->id, 404);
+        abort_unless(
+            in_array($teacherRequest->teacher_response_status, ['pending', 'declined'], true),
+            403,
+            'Only pending or declined training requests can be deleted.'
+        );
+
+        if ($teacherRequest->attachment) {
+            Storage::disk('public')->delete($teacherRequest->attachment);
+        }
+
+        $teacherRequest->delete();
+
+        return redirect()->route('parent.dashboard')
+            ->with('success', 'Training request deleted.');
+    }
+
+    public function edit(Request $request, TeacherRequest $teacherRequest): View|RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($teacherRequest->user_id === $user->id, 404);
+        abort_unless(
+            in_array($teacherRequest->teacher_response_status, ['pending', 'declined'], true),
+            403,
+            'Only pending or declined training requests can be edited.'
+        );
+
+        $subjects = DB::table('subjects')
+            ->join('subject_categories', 'subjects.category_id', '=', 'subject_categories.id')
+            ->select('subjects.slug', 'subjects.name', 'subject_categories.name as category_name')
+            ->orderBy('subject_categories.name')
+            ->orderBy('subjects.name')
+            ->get();
+        $classes = DB::table('classes')
+            ->join('class_groups', 'classes.group_id', '=', 'class_groups.id')
+            ->select('classes.slug', 'classes.name', 'class_groups.name as group_name')
+            ->orderBy('class_groups.sort_order')
+            ->orderBy('classes.sort_order')
+            ->get();
+        $cities = DB::table('cities')->orderBy('name')->get();
+        $townships = DB::table('townships')->orderBy('name')->get();
+
+        return view('parent.teacher_request', compact(
+            'subjects',
+            'classes',
+            'cities',
+            'townships',
+            'teacherRequest',
+        ));
+    }
+
+    public function update(Request $request, TeacherRequest $teacherRequest): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($teacherRequest->user_id === $user->id, 404);
+        abort_unless(
+            in_array($teacherRequest->teacher_response_status, ['pending', 'declined'], true),
+            403,
+            'Only pending or declined training requests can be updated.'
+        );
+
+        $validated = $request->validate([
+            'subject' => ['required', 'string', Rule::exists('subjects', 'slug')],
+            'class' => ['required', 'string', Rule::exists('classes', 'slug')],
+            'gender' => ['required', Rule::in(['male', 'female', 'other'])],
+            'student_count' => ['required', 'integer', 'min:1', 'max:100'],
+            'teaching_mode' => ['required', Rule::in(['onsite', 'online'])],
+            'city_id' => ['required', 'integer', 'exists:cities,id'],
+            'township_id' => [
+                'required',
+                'integer',
+                Rule::exists('townships', 'id')->where(fn ($query) => $query->where('city_id', $request->integer('city_id'))),
+            ],
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['required', 'string', 'max:1000'],
+            'preferred_teacher' => ['nullable', 'string', 'max:255'],
+            'requested_teacher_profile_id' => ['nullable', 'integer', 'exists:teacher_profiles,id'],
+            'budget' => ['nullable', 'string', 'max:255'],
+            'teaching_days' => ['required', 'string', 'max:255'],
+            'teaching_time' => ['required', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ]);
+
+        if ($request->hasFile('attachment')) {
+            $validated['attachment'] = $request->file('attachment')->store('teacher-request-attachments', 'public');
+        } else {
+            unset($validated['attachment']);
+        }
+
+        $previousTeacher = $teacherRequest->selectedTeacher()->first();
+        abort_unless($previousTeacher instanceof TeacherProfile, 422, 'The previously selected teacher could not be found.');
+        $resubmittedAt = now();
+
+        DB::transaction(function () use ($teacherRequest, $user, $previousTeacher, $validated, $resubmittedAt): void {
+            $teacherRequest->update([
+                ...$validated,
+                'email' => $validated['email'] ?? $user->email,
+                'selected_teacher_profile_id' => $previousTeacher->getKey(),
+                'teacher_response_status' => 'pending',
+                'teacher_responded_at' => null,
+                'teacher_decline_comment' => null,
+                'resubmitted_at' => $resubmittedAt,
+                'training_code' => null,
+            ]);
+        });
+        $teacherRequest->refresh();
+
+        try {
+            TeacherRequestResubmission::query()->create([
+                'teacher_request_id' => $teacherRequest->getKey(),
+                'user_id' => $user->getKey(),
+                'selected_teacher_profile_id' => $previousTeacher->getKey(),
+                'request_data' => $teacherRequest->only([
+                    'subject',
+                    'class',
+                    'gender',
+                    'student_count',
+                    'teaching_mode',
+                    'city_id',
+                    'township_id',
+                    'name',
+                    'phone',
+                    'email',
+                    'address',
+                    'preferred_teacher',
+                    'budget',
+                    'teaching_days',
+                    'teaching_time',
+                    'notes',
+                    'attachment',
+                ]),
+                'resubmitted_at' => $resubmittedAt,
+            ]);
+        } catch (QueryException $exception) {
+            Log::error('Training request resubmission history could not be recorded.', [
+                'teacher_request_id' => $teacherRequest->getKey(),
+                'error' => $exception->getMessage(),
+            ]);
+        }
+
+        User::query()
+            ->whereHas('userRole', fn ($query) => $query->where('role', 'admin'))
+            ->get()
+            ->each(fn (User $admin) => $admin->notify(new TeacherRequestResubmittedNotification($teacherRequest)));
+        $user->notify(new TeacherRequestResubmittedNotification($teacherRequest));
+        if ($previousTeacher->user) {
+            $previousTeacher->user->notify(new TeacherRequestResubmittedNotification($teacherRequest));
+        }
+
+        if ($previousTeacher->user) {
+            $previousTeacher->user->notify(new TeacherRequestSelectedNotification($teacherRequest));
+        }
+
+        return redirect()->route('parent.teacher_requests.matches', $teacherRequest)
+            ->with('success', 'Training request updated and resubmitted to the selected teacher.');
+    }
+
     public function matches(Request $request, TeacherRequest $teacherRequest): View|RedirectResponse
     {
         $user = $request->user();
@@ -112,6 +284,7 @@ class TeacherRequestController extends Controller
             $teacherCanRespond = TeacherProfile::query()
                 ->whereKey($teacher->getKey())
                 ->where('status', 'approved')
+                ->whereDate('annual_membership_expires_at', '>=', today())
                 ->whereHas('user', fn ($query) => $query
                     ->whereNotNull('email_verified_at')
                     ->whereHas('userRole', fn ($roleQuery) => $roleQuery->where('role', 'teacher')))
@@ -121,6 +294,7 @@ class TeacherRequestController extends Controller
             if (
                 $lockedRequest->selected_teacher_profile_id
                 && in_array($lockedRequest->teacher_response_status, ['pending', 'accepted'], true)
+                && $lockedRequest->resubmitted_at === null
             ) {
                 throw ValidationException::withMessages([
                     'teacher' => 'A selected teacher must respond before you can choose another.',
@@ -131,6 +305,7 @@ class TeacherRequestController extends Controller
                 'selected_teacher_profile_id' => $teacher->id,
                 'teacher_response_status' => 'pending',
                 'teacher_responded_at' => null,
+                'resubmitted_at' => null,
             ]);
 
             return $lockedRequest->fresh(['user']);
@@ -152,10 +327,19 @@ class TeacherRequestController extends Controller
         abort_unless($user->canAccessRoleFeature('teacher'), 403, 'Only approved teacher accounts can view parent requests.');
         $teacher = $user->teacherProfile()->where('status', 'approved')->firstOrFail();
 
-        $teacherRequests = TeacherRequest::query()
+        $resubmissionRequestIds = TeacherRequestResubmission::query()
             ->where('selected_teacher_profile_id', $teacher->id)
+            ->latest('resubmitted_at')
+            ->pluck('teacher_request_id');
+        $teacherRequests = TeacherRequest::query()
+            ->where(function ($query) use ($teacher, $resubmissionRequestIds): void {
+                $query->where('selected_teacher_profile_id', $teacher->id)
+                    ->orWhereIn('id', $resubmissionRequestIds);
+            })
             ->with(['city', 'township'])
-            ->latest()
+            ->orderByRaw('CASE WHEN resubmitted_at IS NOT NULL THEN 0 ELSE 1 END')
+            ->latest('resubmitted_at')
+            ->latest('updated_at')
             ->get();
         $subjectNames = DB::table('subjects')
             ->whereIn('slug', $teacherRequests->pluck('subject')->unique())
@@ -181,6 +365,7 @@ class TeacherRequestController extends Controller
         );
 
         $teacher = $user->teacherProfile()->where('status', 'approved')->firstOrFail();
+        $walletBalance = (float) ($user->wallet()->value('balance') ?? 0);
         $recentSelectedTeacherRequests = TeacherRequest::query()
             ->leftJoin('subjects', 'teacher_requests.subject', '=', 'subjects.slug')
             ->leftJoin('classes', 'teacher_requests.class', '=', 'classes.slug')
@@ -193,6 +378,81 @@ class TeacherRequestController extends Controller
             ->latest('teacher_requests.updated_at')
             ->limit(5)
             ->get();
+        $requestNotificationActivities = $user->notifications()
+            ->where('type', TeacherRequestSelectedNotification::class)
+            ->latest()
+            ->limit(5)
+            ->get()
+            ->map(fn ($notification) => [
+                'type' => 'request_notification',
+                'data' => $notification->data,
+                'at' => $notification->created_at,
+            ]);
+        $recentParentDeposits = ParentDeposit::query()
+            ->with(['user', 'teacherApprover', 'verifier'])
+            ->whereHas('teacherRequest', fn ($query) => $query
+                ->where('selected_teacher_profile_id', $teacher->id))
+            ->latest('updated_at')
+            ->limit(5)
+            ->get();
+        $depositActivities = $recentParentDeposits->flatMap(function (ParentDeposit $deposit): array {
+            $activities = [[
+                'type' => 'parent_deposit',
+                'event' => 'submitted',
+                'data' => $deposit,
+                'at' => $deposit->created_at,
+            ]];
+
+            if ($deposit->teacher_approved_at) {
+                $activities[] = [
+                    'type' => 'parent_deposit',
+                    'event' => 'teacher_approved',
+                    'data' => $deposit,
+                    'at' => $deposit->teacher_approved_at,
+                ];
+            }
+
+            if ($deposit->verified_at) {
+                $activities[] = [
+                    'type' => 'parent_deposit',
+                    'event' => 'admin_reviewed',
+                    'data' => $deposit,
+                    'at' => $deposit->verified_at,
+                ];
+            }
+
+            return $activities;
+        });
+        $recentTeacherPayouts = TeacherPayout::query()
+            ->where('teacher_user_id', $user->id)
+            ->latest()
+            ->limit(5)
+            ->get();
+        $membershipPayments = TeacherMembershipPayment::query()
+            ->with(['reviewer'])
+            ->where('teacher_profile_id', $teacher->id)
+            ->latest('updated_at')
+            ->limit(5)
+            ->get();
+        $membershipActivities = $membershipPayments->flatMap(function (TeacherMembershipPayment $payment): array {
+            $activities = [[
+                'type' => 'teacher_membership',
+                'event' => 'submitted',
+                'data' => $payment,
+                'at' => $payment->created_at,
+            ]];
+
+            if ($payment->reviewed_at) {
+                $activities[] = [
+                    'type' => 'teacher_membership',
+                    'event' => 'reviewed',
+                    'data' => $payment,
+                    'at' => $payment->reviewed_at,
+                ];
+            }
+
+            return $activities;
+        });
         $acceptedTeacherRequests = TeacherRequest::query()
             ->leftJoin('subjects', 'teacher_requests.subject', '=', 'subjects.slug')
             ->leftJoin('classes', 'teacher_requests.class', '=', 'classes.slug')
@@ -210,8 +470,110 @@ class TeacherRequestController extends Controller
             ->latest('teacher_requests.teacher_responded_at')
             ->limit(5)
             ->get();
+        $recentTeacherActivities = collect()
+            ->merge($recentSelectedTeacherRequests->map(fn ($activityRequest) => [
+                'type' => 'teacher_request',
+                'data' => $activityRequest,
+                'at' => $activityRequest->teacher_responded_at ?? $activityRequest->updated_at,
+            ]))
+            ->merge($depositActivities)
+            ->merge($recentTeacherPayouts->map(fn (TeacherPayout $payout) => [
+                'type' => 'teacher_payout',
+                'data' => $payout,
+                'at' => $payout->created_at,
+            ]))
+            ->merge($membershipActivities)
+            ->merge($requestNotificationActivities)
+            ->sortByDesc('at')
+            ->take(5)
+            ->values();
 
-        return view('teacher.dashboard', compact('acceptedTeacherRequests', 'recentSelectedTeacherRequests'));
+        return view('teacher.dashboard', compact(
+            'acceptedTeacherRequests',
+            'recentTeacherActivities',
+            'walletBalance',
+        ));
+    }
+
+    public function teacherPaymentVerificationList(Request $request): View
+    {
+        $user = $request->user();
+        abort_unless(
+            $user->canAccessRoleFeature('teacher'),
+            403,
+            'Only approved teacher accounts can view payments.'
+        );
+        $teacher = $user->teacherProfile()->where('status', 'approved')->firstOrFail();
+
+        $payments = ParentDeposit::query()
+            ->leftJoin('teacher_requests', 'parent_deposits.teacher_request_id', '=', 'teacher_requests.id')
+            ->leftJoin('subjects', 'teacher_requests.subject', '=', 'subjects.slug')
+            ->where('teacher_requests.selected_teacher_profile_id', $teacher->id)
+            ->with('user')
+            ->select([
+                'parent_deposits.*',
+                'subjects.name as subject_name',
+            ])
+            ->latest('parent_deposits.payment_date')
+            ->latest('parent_deposits.created_at')
+            ->get();
+
+        return view('teacher.payment_verification_list', compact('payments'));
+    }
+
+    public function approveTrainingPayment(Request $request, ParentDeposit $parentDeposit): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user->canAccessRoleFeature('teacher'),
+            403,
+            'Only approved teacher accounts can approve training payments.'
+        );
+        $teacher = $user->teacherProfile()->where('status', 'approved')->firstOrFail();
+
+        $approved = DB::transaction(function () use ($parentDeposit, $teacher, $user): bool {
+            $deposit = ParentDeposit::query()
+                ->lockForUpdate()
+                ->findOrFail($parentDeposit->id);
+            $teacherRequest = TeacherRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($deposit->teacher_request_id);
+
+            abort_unless(
+                (int) $teacherRequest->selected_teacher_profile_id === (int) $teacher->id,
+                404,
+            );
+
+            if ($deposit->status !== 'pending') {
+                return false;
+            }
+
+            $deposit->update([
+                'status' => 'teacher_approved',
+                'teacher_approved_by' => $user->id,
+                'teacher_approved_at' => now(),
+            ]);
+
+            return true;
+        });
+
+        if (! $approved) {
+            return back()->withErrors([
+                'deposit' => 'This payment is no longer awaiting teacher approval.',
+            ]);
+        }
+
+        $parentDeposit->refresh()->load('user');
+        $parentDeposit->user->notify(new ParentDepositNotification($parentDeposit, 'teacher_approved'));
+
+        User::query()
+            ->whereHas('userRole', fn ($query) => $query->where('role', 'admin'))
+            ->get()
+            ->each(fn (User $admin) => $admin->notify(
+                new ParentDepositNotification($parentDeposit, 'admin_teacher_approved')
+            ));
+
+        return back()->with('success', 'Training payment approved. It is now awaiting admin verification.');
     }
 
     public function acceptTeacherRequest(Request $request, TeacherRequest $teacherRequest): RedirectResponse
@@ -221,6 +583,12 @@ class TeacherRequestController extends Controller
 
     public function declineTeacherRequest(Request $request, TeacherRequest $teacherRequest): RedirectResponse
     {
+        $validated = $request->validate([
+            'teacher_decline_comment' => ['required', 'string', 'min:3', 'max:2000'],
+        ]);
+
+        $teacherRequest->setAttribute('teacher_decline_comment', $validated['teacher_decline_comment']);
+
         return $this->respondToTeacherRequest($request, $teacherRequest, 'declined');
     }
 
@@ -233,7 +601,7 @@ class TeacherRequestController extends Controller
         abort_unless($user->canAccessRoleFeature('teacher'), 403, 'Only approved teacher accounts can respond to requests.');
         $teacher = $user->teacherProfile()->where('status', 'approved')->firstOrFail();
 
-        $teacherRequest = DB::transaction(function () use ($teacherRequest, $teacher, $responseStatus): TeacherRequest {
+        $teacherRequest = DB::transaction(function () use ($request, $teacherRequest, $teacher, $responseStatus): TeacherRequest {
             $lockedRequest = TeacherRequest::query()
                 ->whereKey($teacherRequest->getKey())
                 ->lockForUpdate()
@@ -247,10 +615,22 @@ class TeacherRequestController extends Controller
                 ]);
             }
 
-            $lockedRequest->update([
+            $response = [
                 'teacher_response_status' => $responseStatus,
                 'teacher_responded_at' => now(),
-            ]);
+            ];
+            if ($responseStatus === 'accepted' || $responseStatus === 'declined') {
+                $response['resubmitted_at'] = null;
+            }
+            if ($responseStatus === 'declined') {
+                $response['teacher_decline_comment'] = $request->string('teacher_decline_comment')->trim()->toString();
+            }
+            if ($responseStatus === 'accepted') {
+                $response['training_code'] = $lockedRequest->training_code
+                    ?? 'HS-TR-'.str_pad((string) $lockedRequest->getKey(), 8, '0', STR_PAD_LEFT);
+            }
+
+            $lockedRequest->update($response);
 
             return $lockedRequest->fresh(['user']);
         });
@@ -285,6 +665,7 @@ class TeacherRequestController extends Controller
 
         return TeacherProfile::query()
             ->where('status', 'approved')
+            ->whereDate('annual_membership_expires_at', '>=', today())
             ->whereHas('user', fn ($query) => $query
                 ->whereNotNull('email_verified_at')
                 ->whereHas('userRole', fn ($roleQuery) => $roleQuery->where('role', 'teacher')))
@@ -375,6 +756,16 @@ class TeacherRequestController extends Controller
             $attachmentPath = $request->file('attachment')->store('teacher-request-attachments', 'public');
         }
 
+        $requestedTeacherProfileId = $validated['requested_teacher_profile_id'] ?? null;
+        if ($requestedTeacherProfileId) {
+            $requestedTeacherIsAvailable = TeacherProfile::query()
+                ->whereKey($requestedTeacherProfileId)
+                ->where('status', 'approved')
+                ->whereDate('annual_membership_expires_at', '>=', today())
+                ->exists();
+            abort_unless($requestedTeacherIsAvailable, 404, 'This teacher is no longer available.');
+        }
+
         $teacherRequest = TeacherRequest::create([
             'user_id' => $user->id,
             'subject' => $validated['subject'],
@@ -389,6 +780,7 @@ class TeacherRequestController extends Controller
             'email' => $validated['email'] ?? $user->email,
             'address' => $validated['address'],
             'preferred_teacher' => $validated['preferred_teacher'] ?? null,
+            'selected_teacher_profile_id' => $requestedTeacherProfileId,
             'budget' => $validated['budget'] ?? null,
             'teaching_days' => $validated['teaching_days'],
             'teaching_time' => $validated['teaching_time'],

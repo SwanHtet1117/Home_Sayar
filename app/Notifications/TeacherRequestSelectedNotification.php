@@ -26,6 +26,8 @@ class TeacherRequestSelectedNotification extends Notification
     public function toArray(object $notifiable): array
     {
         return [
+            'teacher_request_id' => $this->teacherRequest->getKey(),
+            'notification_type' => 'teacher_request_selected',
             'title' => 'New teacher request',
             'message' => 'A parent selected you for '.$this->teacherRequest->subject.' tutoring.',
             'url' => route('teacher.parent.requests', [], false),

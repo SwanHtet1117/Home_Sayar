@@ -149,7 +149,7 @@
                     </section>                    
 
                     <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
-                        <button type="button" class="rounded-lg border border-slate-300 bg-slate-50 px-5 py-3 font-semibold text-slate-700 transition hover:bg-slate-100">Cancel</button>
+                        <a href="{{ route('parent.dashboard') }}" class="rounded-lg border border-slate-300 bg-slate-50 px-5 py-3 font-semibold text-slate-700 transition hover:bg-slate-100">Cancel</a>
                         <button type="submit" class="rounded-lg bg-green-600 px-5 py-3 font-semibold text-white shadow-md transition-all duration-200 hover:bg-green-700 hover:shadow-lg">Save Changes</button>
                     </div>
                 </form>

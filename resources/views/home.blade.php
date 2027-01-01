@@ -99,7 +99,15 @@
                 </p>
                 <div class="mt-6 flex flex-wrap gap-3">
                     <a href="/admin/teacher_request_list" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">View Request Teacher</a>
-                    <a href="/teacher/profile/submit" class="rounded-lg border border-green-300 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50">Apply Now</a>
+                    @auth
+                        @if (auth()->user()->canApplyForTeacherProfile())
+                            <a href="{{ route('teacher.profile.submit') }}" class="rounded-lg border border-green-300 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50">Apply Now</a>
+                        @else
+                            <a href="{{ route('teacher.profile.detail') }}" class="rounded-lg border border-green-300 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50">View Application Status</a>
+                        @endif
+                    @else
+                        <a href="{{ route('teacher.profile.submit') }}" class="rounded-lg border border-green-300 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50">Apply Now</a>
+                    @endauth
                 </div>
             </div>            
         </div>

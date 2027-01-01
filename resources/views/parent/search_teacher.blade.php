@@ -28,7 +28,7 @@
                         name="q"
                         value="{{ $filters['q'] ?? '' }}"
                         maxlength="100"
-                        placeholder="ဆရာအမည်၊ ဘွဲ့၊ တက္ကသိုလ်ဖြင့် ရှာဖွေပါ"
+                        placeholder="ဆရာအမည်၊ ဘွဲ့၊ တက္ကသိုလ် သို့မဟုတ် Teacher code ဖြင့် ရှာဖွေပါ"
                         class="w-full rounded-lg border border-green-300 bg-white px-4 py-3 text-sm shadow-sm transition hover:border-green-400 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500"
                     >
 
@@ -115,6 +115,7 @@
                                     </div>
                                     <div class="min-w-0">
                                         <h2 class="font-bold text-emerald-900">{{ $teacher->name }}</h2>
+                                        <p class="text-xs font-medium text-emerald-700">Teacher code: {{ $teacher->teacher_code }}</p>
                                         <span class="mt-1 inline-flex rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">✓ Verified Tutor</span>
                                         @if ($teacher->university_school || $teacher->degree)
                                             <p class="mt-2 text-sm text-emerald-700">{{ collect([$teacher->university_school, $teacher->degree])->filter()->join(' · ') }}</p>
@@ -168,6 +169,11 @@
                                     @endif
                                     </p>
                                 </div>
+                            </div>
+                            <div class="mt-6 border-t border-gray-100 pt-4">
+                                <a href="{{ route('parent.teacher_request', ['requested_teacher_profile_id' => $teacher->id, 'subject' => $filters['subject'] ?? null, 'mode' => $filters['mode'] ?? null]) }}" class="inline-flex w-full items-center justify-center rounded-lg bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700">
+                                    Request this teacher
+                                </a>
                             </div>
                         </article>
                     @endforeach

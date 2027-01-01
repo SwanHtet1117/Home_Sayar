@@ -110,7 +110,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <p class="text-sm font-medium text-gray-500">စုစုပေါင်း ပေးဆောင်မှု</p>
-                            <p class="text-3xl font-bold text-gray-800 mt-2">450K</p>
+                            <p class="text-3xl font-bold text-gray-800 mt-2">{{ rtrim(rtrim(number_format((float) $totalPayments / 1000, 2), '0'), '.') }}K</p>
                         </div>
                         <div class="h-14 w-14 rounded-full bg-purple-100 flex items-center justify-center">
                             <svg class="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -228,17 +228,6 @@
                                 <p class="text-xs text-gray-500">Student Reports</p>
                             </div>
                         </a>
-                        <a href="{{ route('parent.deposit.setup') }}" class="flex items-center p-4 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors duration-200">
-                            <div class="h-10 w-10 rounded-full bg-purple-500 flex items-center justify-center mr-3">
-                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                            </div>
-                            <div>
-                                <p class="text-sm font-semibold text-gray-800">သင်တန်းကြေး</p>
-                                <p class="text-xs text-gray-500">Payments</p>
-                            </div>
-                        </a>
                         <a href="{{ route('parent.chat') }}" class="flex items-center p-4 bg-green-50 rounded-xl hover:bg-green-100 transition-colors duration-200">
                             <div class="h-10 w-10 rounded-full bg-green-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -257,34 +246,93 @@
                 <div class="bg-white shadow-lg rounded-2xl p-6 border border-gray-100">
                     <h3 class="text-lg font-bold text-gray-800 mb-4">Recent Activity</h3>
                     <div class="space-y-4">
-                        @forelse ($recentTeacherActivities as $activityRequest)
-                            @php
-                                $activitySubject = $activityRequest->subject_name ?? $activityRequest->subject;
-                                $activityTeacher = $activityRequest->selected_teacher_name ?: 'your selected teacher';
-                                $activityAt = $activityRequest->teacher_responded_at
-                                    ?? ($activityRequest->selected_teacher_profile_id ? $activityRequest->updated_at : $activityRequest->created_at);
-                            @endphp
-                            <div class="flex items-start">
-                                <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $activityRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-600' : ($activityRequest->teacher_response_status === 'declined' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600') }}">
-                                    <span class="text-sm font-bold" aria-hidden="true">{{ $activityRequest->teacher_response_status === 'accepted' ? '✓' : ($activityRequest->teacher_response_status === 'declined' ? '!' : '•') }}</span>
+                        @forelse ($recentActivities as $activity)
+                            @if ($activity['type'] === 'parent_deposit')
+                                @php
+                                    $activityDeposit = $activity['data'];
+                                    $depositStatusLabel = match ($activity['event']) {
+                                        'teacher_approved' => 'approved by teacher, awaiting admin verification',
+                                        'admin_reviewed' => $activityDeposit->status === 'approved' ? 'approved by admin' : 'rejected by admin',
+                                        default => 'awaiting teacher approval',
+                                    };
+                                    $depositMethodLabel = match ($activityDeposit->payment_method) {
+                                        'kpay' => 'KPay',
+                                        'cb_pay' => 'CB Pay',
+                                        'aya_pay' => 'AYA Pay',
+                                        default => 'bank transfer',
+                                    };
+                                    $depositActivityColor = match ($activity['event']) {
+                                        'teacher_approved' => 'bg-blue-100 text-blue-700',
+                                        'admin_reviewed' => $activityDeposit->status === 'approved' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600',
+                                        default => 'bg-yellow-100 text-yellow-700',
+                                    };
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $depositActivityColor }}">
+                                        <span class="text-sm font-bold" aria-hidden="true">₭</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-800">
+                                            Your {{ number_format((float) $activityDeposit->amount, 2) }} MMK {{ $depositMethodLabel }} deposit
+                                            ({{ $activityDeposit->training_code }}) is {{ $depositStatusLabel }}.
+                                        </p>
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
                                 </div>
-                                <div class="flex-1">
-                                    <p class="text-sm text-gray-800">
-                                        @if ($activityRequest->teacher_response_status === 'accepted')
-                                            {{ $activityTeacher }} accepted your {{ $activitySubject }} request.
-                                        @elseif ($activityRequest->teacher_response_status === 'declined')
-                                            {{ $activityTeacher }} declined your {{ $activitySubject }} request.
-                                        @elseif ($activityRequest->teacher_response_status === 'pending')
-                                            Waiting for {{ $activityTeacher }} to respond to your {{ $activitySubject }} request.
-                                        @else
-                                            You submitted a request for {{ $activitySubject }}.
-                                        @endif
-                                    </p>
-                                    <p class="text-xs text-gray-500">{{ $activityAt?->diffForHumans() ?? '—' }}</p>
+                            @elseif ($activity['type'] === 'request_notification')
+                                @php
+                                    $notificationData = $activity['data'];
+                                    $notificationStatus = $notificationData['response_status'] ?? null;
+                                    $notificationColor = $notificationStatus === 'accepted'
+                                        ? 'bg-green-100 text-green-600'
+                                        : ($notificationStatus === 'declined'
+                                            ? 'bg-red-100 text-red-600'
+                                            : 'bg-blue-100 text-blue-600');
+                                    $notificationIcon = $notificationStatus === 'accepted'
+                                        ? '✓'
+                                        : ($notificationStatus === 'declined' ? '!' : '•');
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $notificationColor }}">
+                                        <span class="text-sm font-bold" aria-hidden="true">{{ $notificationIcon }}</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-semibold text-gray-800">{{ $notificationData['title'] ?? 'Teacher request update' }}</p>
+                                        <p class="text-sm text-gray-800">{{ $notificationData['message'] ?? '' }}</p>
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
                                 </div>
-                            </div>
+                            @else
+                                @php
+                                    $activityRequest = $activity['data'];
+                                    $activitySubject = $activityRequest->subject_name ?? $activityRequest->subject;
+                                    $activityTeacher = $activityRequest->selected_teacher_name ?: 'your selected teacher';
+                                    if ($activityRequest->selected_teacher_code) {
+                                        $activityTeacher .= ' · '.$activityRequest->selected_teacher_code;
+                                    }
+                                @endphp
+                                <div class="flex items-start">
+                                    <div class="mr-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $activityRequest->teacher_response_status === 'accepted' ? 'bg-green-100 text-green-600' : ($activityRequest->teacher_response_status === 'declined' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600') }}">
+                                        <span class="text-sm font-bold" aria-hidden="true">{{ $activityRequest->teacher_response_status === 'accepted' ? '✓' : ($activityRequest->teacher_response_status === 'declined' ? '!' : '•') }}</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-800">
+                                            @if ($activityRequest->teacher_response_status === 'accepted')
+                                                {{ $activityTeacher }} accepted your {{ $activitySubject }} request.
+                                            @elseif ($activityRequest->teacher_response_status === 'declined')
+                                                {{ $activityTeacher }} declined your {{ $activitySubject }} request.
+                                            @elseif ($activityRequest->teacher_response_status === 'pending')
+                                                Waiting for {{ $activityTeacher }} to respond to your {{ $activitySubject }} request.
+                                            @else
+                                                You submitted a request for {{ $activitySubject }}.
+                                            @endif
+                                        </p>
+                                        <p class="text-xs text-gray-500">{{ $activity['at']?->diffForHumans() ?? '—' }}</p>
+                                    </div>
+                                </div>
+                            @endif
                         @empty
-                            <p class="py-4 text-sm text-gray-500">No recent teacher request activity.</p>
+                            <p class="py-4 text-sm text-gray-500">No recent activity.</p>
                         @endforelse
                     </div>
                 </div>
@@ -338,9 +386,18 @@
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
                                         @if ($teacherRequest->status === 'approved')
-                                            <a href="{{ route('parent.teacher_requests.matches', $teacherRequest->id) }}" class="font-semibold text-green-700 underline hover:text-green-900">
-                                                Find teachers
-                                            </a>
+                                            <div class="flex items-center justify-end gap-3">
+                                                <a href="{{ route('parent.teacher_requests.matches', $teacherRequest->id) }}" class="font-semibold text-green-700 underline hover:text-green-900">
+                                                    Find teachers
+                                                </a>
+                                                @if (in_array($teacherRequest->teacher_response_status, ['pending', 'declined'], true))
+                                                    <form method="POST" action="{{ route('parent.teacher_requests.destroy', $teacherRequest->id) }}" onsubmit="return confirm('Delete this training request?');">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="font-semibold text-red-700 hover:text-red-900">Delete</button>
+                                                    </form>
+                                                @endif
+                                            </div>
                                         @elseif ($teacherRequest->status === 'rejected')
                                             <span class="text-red-700">Not approved</span>
                                         @else
@@ -363,15 +420,15 @@
 
             <!-- Payment History Table -->
             <div class="bg-white shadow-lg rounded-2xl overflow-hidden border border-gray-100">
-                <div class="bg-gradient-to-r from-purple-500 to-indigo-600 px-6 py-4 flex items-center justify-between">
+                <div class="bg-gradient-to-r from-purple-500 to-indigo-600 px-6 py-4">
                     <h3 class="text-xl font-bold text-white">ပေးဆောင်မှု မှတ်တမ်း</h3>
-                    <a href="{{ route('parent.deposit.setup') }}" class="text-white text-sm hover:underline">အသစ်ထပ်ထည့်ရန် →</a>
                 </div>
                 <div class="p-6">
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead>
                             <tr>
                                 <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">ဆရာအမည်</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">သင်တန်းကုဒ်</th>
                                 <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">ဘာသာရပ်</th>
                                 <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">ပမာဏ</th>
                                 <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">ရက်စွဲ</th>
@@ -379,66 +436,37 @@
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200">
-                            <tr class="hover:bg-purple-50 transition-colors duration-200">
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center">
-                                        <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-sm">
-                                            ဦ
-                                        </div>
-                                        <div class="ml-3">
-                                            <div class="text-sm font-medium text-gray-900">ဦးမင်းသူ</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">ရူပဗေဒ</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-800">150,000 ကျပ်</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2026-08-01</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                                        ✓ ပေးဆောင်ပြီး
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr class="hover:bg-purple-50 transition-colors duration-200">
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center">
-                                        <div class="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-bold text-sm">
-                                            ဒ
-                                        </div>
-                                        <div class="ml-3">
-                                            <div class="text-sm font-medium text-gray-900">ဒေါ်သီရိမောင်</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">သင်္ချာ</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-800">120,000 ကျပ်</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2026-08-03</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                                        ✓ ပေးဆောင်ပြီး
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr class="hover:bg-purple-50 transition-colors duration-200">
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center">
-                                        <div class="h-10 w-10 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600 font-bold text-sm">
-                                            ဦ
-                                        </div>
-                                        <div class="ml-3">
-                                            <div class="text-sm font-medium text-gray-900">ဦးကျော်ဇော်</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">အင်္ဂလိပ်စာ</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-800">180,000 ကျပ်</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2026-08-05</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                        စစ်ဆေးနေသည်
-                                    </span>
-                                </td>
-                            </tr>
+                            @forelse ($paymentHistory as $payment)
+                                @php
+                                    [$paymentStatusLabel, $paymentStatusClass] = match ($payment->status) {
+                                        'approved' => ['✓ ပေးဆောင်ပြီး', 'bg-green-100 text-green-800'],
+                                        'rejected' => ['ငြင်းပယ်ခံရသည်', 'bg-red-100 text-red-800'],
+                                        'teacher_approved' => ['ဆရာ အတည်ပြုပြီး၊ စီမံခန့်ခွဲသူ စစ်ဆေးရန်', 'bg-blue-100 text-blue-800'],
+                                        default => ['စစ်ဆေးနေသည်', 'bg-yellow-100 text-yellow-800'],
+                                    };
+                                @endphp
+                                <tr class="hover:bg-purple-50 transition-colors duration-200">
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                        {{ $payment->selected_teacher_name ?: '—' }}
+                                        @if ($payment->selected_teacher_code)
+                                            <span class="text-xs text-gray-500">· {{ $payment->selected_teacher_code }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-700">{{ $payment->training_code ?: '—' }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $payment->subject_name ?: '—' }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-800">{{ number_format((float) $payment->amount, 2) }} ကျပ်</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $payment->payment_date?->format('Y-m-d') ?? '—' }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full {{ $paymentStatusClass }}">{{ $paymentStatusLabel }}</span>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="px-6 py-8 text-center text-sm text-gray-500">
+                                        ပေးဆောင်မှုမှတ်တမ်း မရှိသေးပါ။
+                                    </td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>

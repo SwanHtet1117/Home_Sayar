@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\TeacherProfile;
+use App\Models\User;
+use App\Notifications\TeacherApplicationSubmittedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -30,6 +32,14 @@ class TeacherProfileController extends Controller
             if ($path !== null) {
                 unset($files[$index]);
                 $profile->degree_file = array_values($files);
+            }
+        } elseif (preg_match('/^household-(\d+)$/D', $document, $matches) === 1) {
+            $files = array_values($profile->household_registration_file ?? []);
+            $index = (int) $matches[1];
+            $path = $files[$index] ?? null;
+            if ($path !== null) {
+                unset($files[$index]);
+                $profile->household_registration_file = array_values($files);
             }
         } elseif (preg_match('/^other-(\d+)$/D', $document, $matches) === 1) {
             $files = array_values($profile->other_files ?? []);
@@ -71,6 +81,8 @@ class TeacherProfileController extends Controller
         } elseif ($document === 'degree' || preg_match('/^degree-(\d+)$/D', $document, $matches) === 1) {
             $index = $document === 'degree' ? 0 : (int) $matches[1];
             $path = array_values($profile->degree_file ?? [])[$index] ?? null;
+        } elseif (preg_match('/^household-(\d+)$/D', $document, $matches) === 1) {
+            $path = array_values($profile->household_registration_file ?? [])[(int) $matches[1]] ?? null;
         } elseif (preg_match('/^other-(\d+)$/D', $document, $matches) === 1) {
             $path = array_values($profile->other_files ?? [])[(int) $matches[1]] ?? null;
         } elseif (preg_match('/^certificate-(\d+)$/D', $document, $matches) === 1) {
@@ -122,7 +134,7 @@ class TeacherProfileController extends Controller
             abort_unless(
                 $request->user()->canApplyForTeacherProfile(),
                 403,
-                'Only verified basic accounts and teachers without an approved profile can apply as a teacher.'
+                'A teacher application is already pending or approved. You can apply again only after it is rejected.'
             );
         }
 
@@ -155,10 +167,21 @@ class TeacherProfileController extends Controller
             'selectedSubjects.*' => ['exists:subjects,id'],
             'other_subjects' => ['nullable', 'string', 'max:2000'],
             'fees' => ['nullable', 'string', 'max:255'],
+            'payout_payment_method' => [
+                'nullable',
+                'in:kpay,cb_pay,aya_pay,bank_transfer,other',
+                'required_with:payout_account_name,payout_account_number,payout_bank_name,payout_other_details',
+            ],
+            'payout_account_name' => ['nullable', 'string', 'max:120'],
+            'payout_account_number' => ['nullable', 'string', 'max:120', 'required_with:payout_payment_method'],
+            'payout_bank_name' => ['nullable', 'string', 'max:120', 'required_if:payout_payment_method,bank_transfer,other'],
+            'payout_other_details' => ['nullable', 'string', 'max:500'],
             'nrc_file' => ['nullable', 'array'],
             'nrc_file.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'degree_file' => ['nullable', 'array'],
             'degree_file.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'household_registration_file' => ['nullable', 'array'],
+            'household_registration_file.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'other_files' => ['nullable', 'array'],
             'other_files.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'other_certificate_files' => ['nullable', 'array'],
@@ -178,6 +201,12 @@ class TeacherProfileController extends Controller
             $degreeFiles[] = $file->store('teacher-profiles', 'public');
         }
         $validated['degree_file'] = $degreeFiles;
+
+        $householdRegistrationFiles = $profile->household_registration_file ?? [];
+        foreach ($request->file('household_registration_file', []) as $file) {
+            $householdRegistrationFiles[] = $file->store('teacher-profiles', 'public');
+        }
+        $validated['household_registration_file'] = $householdRegistrationFiles;
 
         $otherFiles = $profile->other_files ?? [];
         if ($request->hasFile('other_files')) {
@@ -218,19 +247,40 @@ class TeacherProfileController extends Controller
             'teaching_video' => $validated['teaching_video'] ?? null,
             'teaching_modes' => $validated['modes'] ?? [],
             'fees' => $validated['fees'] ?? null,
+            'payout_payment_method' => $validated['payout_payment_method'] ?? null,
+            'payout_account_name' => $validated['payout_account_name'] ?? null,
+            'payout_account_number' => $validated['payout_account_number'] ?? null,
+            'payout_bank_name' => $validated['payout_bank_name'] ?? null,
+            'payout_other_details' => $validated['payout_other_details'] ?? null,
             'nrc_file' => $validated['nrc_file'] ?? null,
             'degree_file' => $validated['degree_file'] ?? null,
+            'household_registration_file' => $validated['household_registration_file'] ?? [],
             'other_files' => $validated['other_files'] ?? [],
             'other_certificates' => $otherCertificates,
-            'status' => $profile->exists ? $profile->status : 'pending',
+            'status' => $request->isMethod('PUT') ? $profile->status : 'pending',
         ]);
 
         $profile->save();
+
+        if ($request->isMethod('POST') && $profile->status === 'pending') {
+            User::query()
+                ->whereHas('userRole', fn ($query) => $query->where('role', 'admin'))
+                ->get()
+                ->each(fn (User $admin) => $admin->notify(
+                    new TeacherApplicationSubmittedNotification($profile)
+                ));
+        }
 
         $message = $request->isMethod('PUT')
             ? 'Your teacher profile was updated successfully.'
             : 'Your teacher application was submitted successfully and is waiting for admin approval.';
 
-        return redirect()->back()->with('success', $message);
+        $redirect = $request->isMethod('PUT')
+            ? redirect()->back()
+            : redirect()->route('teacher.profile.detail');
+
+        return $redirect
+            ->with('success', $message)
+            ->with('teacherCode', $profile->teacher_code);
     }
 }
