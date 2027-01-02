@@ -124,8 +124,13 @@
                                             <div><dt class="inline font-semibold">Student(s):</dt> <dd class="inline">{{ $teacherRequest->student_count }}</dd></div>
                                             <div><dt class="inline font-semibold">Student gender:</dt> <dd class="inline">{{ ucfirst($teacherRequest->gender) }}</dd></div>
                                             <div><dt class="inline font-semibold">Preferred teacher:</dt> <dd class="inline">{{ $teacherRequest->preferred_teacher ?: 'Not specified' }}</dd></div>
-                                            <div><dt class="inline font-semibold">Budget:</dt> <dd class="inline">{{ $teacherRequest->budget ?: 'Not specified' }}</dd></div>
                                             <div><dt class="inline font-semibold">Address:</dt> <dd class="inline">{{ $teacherRequest->address }}</dd></div>
+                                            @if ($teacherRequest->latitude !== null && $teacherRequest->longitude !== null)
+                                                <div>
+                                                    <dt class="inline font-semibold">Applicant GPS location:</dt>
+                                                    <dd class="inline"><a href="https://www.google.com/maps/search/?api=1&amp;query={{ rawurlencode($teacherRequest->latitude.','.$teacherRequest->longitude) }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-green-700 underline hover:text-green-900">View on map</a></dd>
+                                                </div>
+                                            @endif
                                             @if ($teacherRequest->notes)
                                                 <div><dt class="inline font-semibold">Notes:</dt> <dd class="inline">{{ $teacherRequest->notes }}</dd></div>
                                             @endif
@@ -193,17 +198,27 @@
                                         <div class="rounded-xl border border-blue-100 bg-blue-50 p-3">
                                             <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-900">Training fee negotiation</p>
                                             <p class="mb-1 text-xs text-gray-700">
+                                                {{ $teacherRequest->selected_teacher_name ? 'Selected teacher training fee:' : 'Training fee estimate:' }}
+                                                {{ $teacherRequest->teacher_quote_monthly_fee ? number_format((float) $teacherRequest->teacher_quote_monthly_fee, 2).' MMK/month' : 'No matching rate for this request' }}
+                                            </p>
+                                            <p class="mb-1 text-xs text-gray-700">
                                                 Parent:
                                                 {{ $teacherRequest->parent_proposed_monthly_fee ? number_format((float) $teacherRequest->parent_proposed_monthly_fee, 2).' MMK/month' : 'No proposal' }}
                                             </p>
                                             <p class="mb-3 text-xs text-gray-700">
-                                                Teacher:
+                                                Teacher counteroffer:
                                                 {{ $teacherRequest->teacher_proposed_monthly_fee ? number_format((float) $teacherRequest->teacher_proposed_monthly_fee, 2).' MMK/month' : 'No counteroffer' }}
                                             </p>
                                             <p class="mb-3 text-xs font-semibold text-gray-800">
                                                 Current agreed:
                                                 {{ $teacherRequest->agreed_monthly_fee ? number_format((float) $teacherRequest->agreed_monthly_fee, 2).' MMK/month' : 'Negotiable' }}
                                             </p>
+                                            @if ($teacherRequest->fee_agreed_by)
+                                                <p class="mb-3 text-xs font-semibold {{ $teacherRequest->parent_fee_approved_at ? 'text-green-700' : 'text-amber-700' }}">
+                                                    Parent approval:
+                                                    {{ $teacherRequest->parent_fee_approved_at ? 'Approved' : 'Awaiting approval' }}
+                                                </p>
+                                            @endif
                                             <form method="POST" action="{{ route('admin.teacher_requests.fee', $teacherRequest) }}" class="space-y-2">
                                                 @csrf
                                                 @method('PATCH')

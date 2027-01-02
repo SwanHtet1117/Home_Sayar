@@ -50,8 +50,8 @@ class ParentProfileController extends Controller
                     $query->where('city_id', $cityId);
                 }),
             ],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'google_map_location' => ['nullable', 'url', 'max:255'],
             'terms_agreed' => ['accepted'],
         ]);
@@ -67,7 +67,7 @@ class ParentProfileController extends Controller
             'township' => $validated['township'],
             'latitude' => $validated['latitude'] ?? null,
             'longitude' => $validated['longitude'] ?? null,
-            'google_map_location' => $validated['google_map_location'] ?? null,
+            'google_map_location' => $this->resolveGoogleMapLocation($validated),
         ]);
         $profile->save();
 
@@ -100,8 +100,8 @@ class ParentProfileController extends Controller
                     $query->where('city_id', $cityId);
                 }),
             ],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'google_map_location' => ['nullable', 'url', 'max:255'],
             'profile_photo' => ['nullable', 'image', 'max:2048'],
             'password' => ['nullable', 'string', Password::defaults(), 'confirmed'],
@@ -117,7 +117,7 @@ class ParentProfileController extends Controller
             'township' => $validated['township'],
             'latitude' => $validated['latitude'] ?? null,
             'longitude' => $validated['longitude'] ?? null,
-            'google_map_location' => $validated['google_map_location'] ?? null,
+            'google_map_location' => $this->resolveGoogleMapLocation($validated),
         ]);
 
         if ($request->hasFile('profile_photo')) {
@@ -140,5 +140,23 @@ class ParentProfileController extends Controller
         $user->save();
 
         return redirect()->route('parent.dashboard')->with('success', 'Your parent profile has been updated successfully.');
+    }
+
+    /**
+     * Keep the saved map URL aligned with the coordinates used by teacher requests.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function resolveGoogleMapLocation(array $validated): ?string
+    {
+        $latitude = $validated['latitude'] ?? null;
+        $longitude = $validated['longitude'] ?? null;
+
+        if ($latitude !== null && $longitude !== null) {
+            return 'https://www.google.com/maps/search/?api=1&query='
+                .rawurlencode((string) $latitude.','.(string) $longitude);
+        }
+
+        return $validated['google_map_location'] ?? null;
     }
 }

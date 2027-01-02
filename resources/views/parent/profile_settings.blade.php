@@ -124,17 +124,19 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-sm font-medium text-gray-600 mb-1">Latitude (လတ္တီတွဒ်)</label>
-                                    <input type="text" name="latitude" id="latitude" value="{{ old('latitude', $profile?->latitude ?? '16.825000') }}" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                    <input type="text" name="latitude" id="latitude" value="{{ old('latitude', $profile?->latitude) }}" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                    @error('latitude') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-600 mb-1">Longitude (လောင်ဂျီတွဒ်)</label>
-                                    <input type="text" name="longitude" id="longitude" value="{{ old('longitude', $profile?->longitude ?? '96.150000') }}" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                    <input type="text" name="longitude" id="longitude" value="{{ old('longitude', $profile?->longitude) }}" class="w-full px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                    @error('longitude') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                 </div>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-600 mb-1">Google Map Location</label>
                                 <div class="flex space-x-2">
-                                    <input type="url" name="google_map_location" id="googleMapLocation" value="{{ old('google_map_location', $profile?->google_map_location ?? 'https://www.google.com/maps?q=16.825000,96.150000') }}" class="flex-1 px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
+                                    <input type="url" name="google_map_location" id="googleMapLocation" value="{{ old('google_map_location', $profile?->google_map_location) }}" class="flex-1 px-4 py-3 rounded-lg border border-green-300 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 focus:border-transparent transition-all duration-200 hover:border-green-400 shadow-sm">
                                     <button type="button" onclick="getCurrentLocation()" class="px-4 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-all duration-200 shadow-md hover:shadow-lg">
                                         Use Current Location
                                     </button>
@@ -202,14 +204,27 @@
 
         let map;
         let marker;
+        const latitudeInput = document.getElementById('latitude');
+        const longitudeInput = document.getElementById('longitude');
+        const googleMapLocationInput = document.getElementById('googleMapLocation');
+
+        function googleMapsUrl(latitude, longitude) {
+            const mapUrl = new URL('https://www.google.com/maps/search/');
+            mapUrl.searchParams.set('api', '1');
+            mapUrl.searchParams.set('query', `${latitude},${longitude}`);
+            return mapUrl.toString();
+        }
+
         // Initialize the map and set up event listeners
         function initMap() {
-            const savedLatitude = Number.parseFloat(document.getElementById('latitude').value);
-            const savedLongitude = Number.parseFloat(document.getElementById('longitude').value);
-            const latitude = Number.isFinite(savedLatitude) ? savedLatitude : 16.850117;
-            const longitude = Number.isFinite(savedLongitude) ? savedLongitude : 96.231454;
+            const savedLatitude = Number.parseFloat(latitudeInput.value);
+            const savedLongitude = Number.parseFloat(longitudeInput.value);
+            const hasSavedLocation = Number.isFinite(savedLatitude) && savedLatitude >= -90 && savedLatitude <= 90
+                && Number.isFinite(savedLongitude) && savedLongitude >= -180 && savedLongitude <= 180;
+            const latitude = hasSavedLocation ? savedLatitude : 16.825;
+            const longitude = hasSavedLocation ? savedLongitude : 96.15;
 
-            map = L.map('map').setView([latitude, longitude], 15);
+            map = L.map('map').setView([latitude, longitude], hasSavedLocation ? 15 : 10);
 
             // Add OpenStreetMap tiles (free, no API key required)
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -221,7 +236,35 @@
                 placeMarker(event.latlng);
             });
 
+            if (hasSavedLocation) {
+                placeMarker(L.latLng(latitude, longitude), false);
+                googleMapLocationInput.value = googleMapsUrl(savedLatitude, savedLongitude);
+            } else {
+                googleMapLocationInput.value = '';
+            }
+
+            latitudeInput.addEventListener('change', syncMapFromCoordinates);
+            longitudeInput.addEventListener('change', syncMapFromCoordinates);
+        }
+
+        function syncMapFromCoordinates() {
+            const latitude = Number.parseFloat(latitudeInput.value);
+            const longitude = Number.parseFloat(longitudeInput.value);
+            const hasValidCoordinates = Number.isFinite(latitude) && latitude >= -90 && latitude <= 90
+                && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
+
+            if (!hasValidCoordinates) {
+                if (marker) {
+                    map.removeLayer(marker);
+                    marker = null;
+                }
+                googleMapLocationInput.value = '';
+                return;
+            }
+
+            map.setView([latitude, longitude], 15);
             placeMarker(L.latLng(latitude, longitude), false);
+            googleMapLocationInput.value = googleMapsUrl(latitudeInput.value, longitudeInput.value);
         }
         // Function to place a marker on the map and update form fields
         function placeMarker(location, updateFields = true) {
@@ -237,9 +280,9 @@
                 const lat = location.lat;
                 const lng = location.lng;
 
-                document.getElementById('latitude').value = lat.toFixed(6);
-                document.getElementById('longitude').value = lng.toFixed(6);
-                document.getElementById('googleMapLocation').value = `https://www.google.com/maps?q=${lat},${lng}`;
+                latitudeInput.value = lat.toFixed(7);
+                longitudeInput.value = lng.toFixed(7);
+                googleMapLocationInput.value = googleMapsUrl(latitudeInput.value, longitudeInput.value);
             }
         }
         // Function to get current location and update map and form fields
@@ -256,9 +299,9 @@
             const longitude = position.coords.longitude;
             
             // Update form fields
-            document.getElementById('latitude').value = latitude.toFixed(6);
-            document.getElementById('longitude').value = longitude.toFixed(6);
-            document.getElementById('googleMapLocation').value = `https://www.google.com/maps?q=${latitude},${longitude}`;
+            latitudeInput.value = latitude.toFixed(7);
+            longitudeInput.value = longitude.toFixed(7);
+            googleMapLocationInput.value = googleMapsUrl(latitudeInput.value, longitudeInput.value);
             
             // Update map with current location
             map.setView([latitude, longitude], 15);

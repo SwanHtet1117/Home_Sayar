@@ -35,7 +35,7 @@
             @endif
 
             <div class="mb-5 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
-                <span class="font-semibold">Training fee:</span>
+                <span class="font-semibold">Request Training Fee:</span>
                 {{ $teacherRequest->agreed_monthly_fee ? number_format((float) $teacherRequest->agreed_monthly_fee, 2).' MMK/month' : 'Negotiable' }}
                 @if ($teacherRequest->teacher_proposed_monthly_fee)
                     <p class="mt-1"><span class="font-semibold">Teacher counteroffer:</span> {{ number_format((float) $teacherRequest->teacher_proposed_monthly_fee, 2) }} MMK/month</p>

@@ -46,6 +46,12 @@
                                     {{ $teacherRequest->agreed_monthly_fee ? number_format((float) $teacherRequest->agreed_monthly_fee, 2).' MMK/month' : 'Negotiable' }}
                                 </dd>
                             </div>
+                            @if ($teacherRequest->fee_agreed_by)
+                                <div>
+                                    <dt class="inline font-semibold">Your approval:</dt>
+                                    <dd class="inline">{{ $teacherRequest->parent_fee_approved_at ? 'Approved' : 'Required' }}</dd>
+                                </div>
+                            @endif
                             @if ($teacherRequest->teacher_proposed_monthly_fee)
                                 <div><dt class="inline font-semibold">Teacher counteroffer:</dt> <dd class="inline">{{ number_format((float) $teacherRequest->teacher_proposed_monthly_fee, 2) }} MMK/month</dd></div>
                             @endif
@@ -63,6 +69,17 @@
                         } }}
                     </span>
                 </div>
+
+                @if ($teacherRequest->fee_agreed_by && ! $teacherRequest->parent_fee_approved_at && $teacherRequest->status !== 'rejected')
+                    <form method="POST" action="{{ route('parent.teacher_requests.fee.approve', $teacherRequest) }}" class="mt-4" onsubmit="return confirm('Do you approve the monthly training fee of {{ number_format((float) $teacherRequest->agreed_monthly_fee, 2) }} MMK?');">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="agreed_monthly_fee" value="{{ $teacherRequest->agreed_monthly_fee }}">
+                        <button type="submit" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">
+                            Approve monthly fee
+                        </button>
+                    </form>
+                @endif
 
                 @if ($teacherRequest->teacher_response_status === 'completed')
                     <div class="mt-5 rounded-xl bg-blue-50 p-4 text-sm text-blue-900">

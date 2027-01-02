@@ -35,7 +35,7 @@
                         </svg>
                     </div>
                     <div>
-                        <p class="font-bold">Profile updated</p>
+                        <p class="font-bold">Success</p>
                         <p class="mt-1 text-sm text-green-700">{{ session('success') }}</p>
                     </div>
                 </div>
@@ -158,15 +158,15 @@
                                 <p class="text-xs text-gray-500">My Profile</p>
                             </div>
                         </a>
-                        <a href="/parent/teacher_request" class="flex items-center p-4 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors duration-200">
+                        <a href="{{ route('parent.teacher_request') }}" class="flex items-center p-4 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors duration-200">
                             <div class="h-10 w-10 rounded-full bg-purple-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
                                 </svg>
                             </div>
                             <div>
-                                <p class="text-sm font-semibold text-gray-800">သင်တန်းယူရန်</p>
-                                <p class="text-xs text-gray-500">Request Teacher</p>
+                                <p class="text-sm font-semibold text-gray-800">ဆရာတောင်းဆိုမှု</p>
+                                <p class="text-xs text-gray-500">Teacher Request</p>
                             </div>
                         </a>
                         <a href="{{ route('parent.teacher.acceptance.confirm') }}" class="group flex items-center rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 via-white to-cyan-50 p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
@@ -362,17 +362,32 @@
                                     <td class="px-6 py-4 text-sm text-gray-700">
                                         <div class="font-medium text-gray-900">{{ $teacherRequest->subject_name ?? $teacherRequest->subject }}</div>
                                         <div class="text-gray-500">{{ $teacherRequest->class_name ?? $teacherRequest->class }}</div>
-                                        <div class="mt-1 text-xs text-gray-600">
+                                        <div class="mt-1 text-xs text-gray-600 font-bold bg-gray-100 px-2 py-1 rounded-full inline-block">
                                             @if ($teacherRequest->agreed_monthly_fee)
-                                                Agreed: {{ number_format((float) $teacherRequest->agreed_monthly_fee, 2) }} MMK/month
+                                                Monthly fee: {{ number_format((float) $teacherRequest->agreed_monthly_fee, 2) }} MMK/month
                                             @elseif ($teacherRequest->parent_proposed_monthly_fee)
                                                 Proposed: {{ number_format((float) $teacherRequest->parent_proposed_monthly_fee, 2) }} MMK/month
-                                            @elseif ($teacherRequest->budget)
-                                                Budget: {{ $teacherRequest->budget }}
                                             @else
                                                 Monthly fee not set
                                             @endif
                                         </div>
+                                        @if ($teacherRequest->fee_agreed_by && $teacherRequest->status !== 'rejected')
+                                            @if ($teacherRequest->parent_fee_approved_at)
+                                                <p class="mt-2 text-xs font-semibold text-green-700">You approved this admin-set fee.</p>
+                                            @else
+                                                <div class="mt-2">
+                                                    <p class="mb-2 text-xs font-semibold text-amber-700">Your approval is required for this fee.</p>
+                                                    <form method="POST" action="{{ route('parent.teacher_requests.fee.approve', $teacherRequest) }}" onsubmit="return confirm('Do you approve the monthly training fee of {{ number_format((float) $teacherRequest->agreed_monthly_fee, 2) }} MMK?');">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <input type="hidden" name="agreed_monthly_fee" value="{{ $teacherRequest->agreed_monthly_fee }}">
+                                                        <button type="submit" class="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700">
+                                                            Approve monthly fee
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            @endif
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 text-sm text-gray-500">
                                         {{ collect([$teacherRequest->city_name, $teacherRequest->township_name])->filter()->join(', ') ?: '—' }}
@@ -396,8 +411,13 @@
                                         </span>
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
-                                        @if ($teacherRequest->status === 'approved')
-                                            <div class="flex items-center justify-end gap-3">
+                                        <div class="flex items-center justify-end gap-3">
+                                            @if ($teacherRequest->status === 'pending')
+                                                <a href="{{ route('parent.teacher_requests.edit', $teacherRequest) }}" class="font-semibold text-blue-700 underline hover:text-blue-900">
+                                                    Edit request
+                                                </a>
+                                            @endif
+                                            @if ($teacherRequest->status === 'approved')
                                                 <a href="{{ route('parent.teacher_requests.matches', $teacherRequest->id) }}" class="font-semibold text-green-700 underline hover:text-green-900">
                                                     Find teachers
                                                 </a>
@@ -408,12 +428,12 @@
                                                         <button type="submit" class="font-semibold text-red-700 hover:text-red-900">Delete</button>
                                                     </form>
                                                 @endif
-                                            </div>
-                                        @elseif ($teacherRequest->status === 'rejected')
-                                            <span class="text-red-700">Not approved</span>
-                                        @else
-                                            <span class="text-yellow-700">Awaiting admin approval</span>
-                                        @endif
+                                            @elseif ($teacherRequest->status === 'rejected')
+                                                <span class="text-red-700">Not approved</span>
+                                            @else
+                                                <span class="text-yellow-700">Awaiting admin approval</span>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @empty

@@ -124,28 +124,47 @@ class AdminTeacherRequestController extends Controller
         ]);
 
         $agreedAt = now();
-        $snapshot = $teacherRequest->fee_snapshot ?? [];
-        $snapshot['parent_proposed_monthly_fee'] = $teacherRequest->parent_proposed_monthly_fee;
-        $snapshot['teacher_proposed_monthly_fee'] = $teacherRequest->teacher_proposed_monthly_fee;
-        $snapshot['agreed_monthly_fee'] = (float) $validated['agreed_monthly_fee'];
-        $snapshot['agreed_at'] = $agreedAt->toIso8601String();
+        $requiresParentApproval = DB::transaction(function () use ($teacherRequest, $validated, $agreedAt): bool {
+            $lockedRequest = TeacherRequest::query()
+                ->whereKey($teacherRequest->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $currentFee = $lockedRequest->agreed_monthly_fee === null
+                ? null
+                : number_format((float) $lockedRequest->agreed_monthly_fee, 2, '.', '');
+            $newFee = number_format((float) $validated['agreed_monthly_fee'], 2, '.', '');
+            $requiresApproval = $lockedRequest->fee_agreed_by === null || $currentFee !== $newFee;
+            $snapshot = $lockedRequest->fee_snapshot ?? [];
+            $snapshot['parent_proposed_monthly_fee'] = $lockedRequest->parent_proposed_monthly_fee;
+            $snapshot['teacher_proposed_monthly_fee'] = $lockedRequest->teacher_proposed_monthly_fee;
+            $snapshot['agreed_monthly_fee'] = (float) $validated['agreed_monthly_fee'];
+            $snapshot['agreed_at'] = $agreedAt->toIso8601String();
 
-        DB::transaction(function () use ($teacherRequest, $validated, $snapshot, $agreedAt): void {
-            $teacherRequest->update([
+            $lockedRequest->update([
                 'agreed_monthly_fee' => $validated['agreed_monthly_fee'],
                 'fee_snapshot' => $snapshot,
                 'fee_agreed_by' => auth()->id(),
                 'fee_agreed_at' => $agreedAt,
+                'parent_fee_approved_at' => $requiresApproval ? null : $lockedRequest->parent_fee_approved_at,
                 'fee_negotiation_notes' => $validated['fee_negotiation_notes'] ?? null,
             ]);
+
+            return $requiresApproval;
         });
 
         $teacherRequest->refresh()->load(['user', 'selectedTeacher.user']);
-        $notification = new TrainingFeeAgreedNotification($teacherRequest);
-        $teacherRequest->user()->firstOrFail()->notify($notification);
-        $teacherRequest->selectedTeacher?->user?->notify($notification);
+        if ($requiresParentApproval) {
+            $notification = new TrainingFeeAgreedNotification($teacherRequest);
+            $teacherRequest->user()->firstOrFail()->notify($notification);
+            $teacherRequest->selectedTeacher?->user?->notify($notification);
+        }
 
-        return back()->with('success', 'The agreed monthly training fee was saved and both parties were notified.');
+        return back()->with(
+            'success',
+            $requiresParentApproval
+                ? 'The monthly training fee was saved. Parent approval is now required.'
+                : "The fee details were saved; the parent's existing approval remains in effect.",
+        );
     }
 
     private function ensureAdmin(): void

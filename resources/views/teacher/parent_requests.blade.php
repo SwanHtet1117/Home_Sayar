@@ -72,17 +72,25 @@
                                     <p>
                                         <span class="font-semibold">Students:</span>
                                         {{ $teacherRequest->student_count }}
-                                        <span class="ml-2 font-semibold">Budget:</span>
-                                        {{ $teacherRequest->budget ?: 'Not specified' }}
                                     </p>
-                                    <p>
-                                        <span class="font-semibold">Fee proposal:</span>
-                                        {{ $teacherRequest->parent_proposed_monthly_fee ? number_format((float) $teacherRequest->parent_proposed_monthly_fee, 2).' MMK/month' : 'Not specified' }}
-                                        @if ($teacherRequest->agreed_monthly_fee)
-                                            <span class="ml-2 font-semibold">Current agreed fee:</span>
-                                            {{ number_format((float) $teacherRequest->agreed_monthly_fee, 2) }} MMK/month
+                                    <div class="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2">
+                                        <p>
+                                            <span class="font-semibold">Parent's fee proposal:</span>
+                                            {{ $teacherRequest->parent_proposed_monthly_fee ? number_format((float) $teacherRequest->parent_proposed_monthly_fee, 2).' MMK/month' : 'Not specified' }}
+                                        </p>
+                                        <p class="mt-1">
+                                            <span class="font-semibold">Current request fee:</span>
+                                            {{ $teacherRequest->agreed_monthly_fee ? number_format((float) $teacherRequest->agreed_monthly_fee, 2).' MMK/month' : 'Not set' }}
+                                        </p>
+                                        @if ($teacherRequest->fee_agreed_by)
+                                            <p class="mt-1 text-xs font-semibold {{ $teacherRequest->parent_fee_approved_at ? 'text-green-800' : 'text-amber-800' }}">
+                                                Parent approval: {{ $teacherRequest->parent_fee_approved_at ? 'Approved' : 'Awaiting approval' }}
+                                            </p>
                                         @endif
-                                    </p>
+                                        <p class="mt-2 text-xs text-gray-600">
+                                            The proposal is the amount the parent entered. The current request fee may differ if it came from a rate estimate or was set by an admin.
+                                        </p>
+                                    </div>
                                     <p>
                                         <span class="font-semibold">Contact:</span>
                                         {{ $teacherRequest->phone }} · {{ $teacherRequest->email }}
@@ -91,6 +99,12 @@
                                         <span class="font-semibold">Teaching address:</span>
                                         {{ $teacherRequest->address }}
                                     </p>
+                                    @if ($teacherRequest->latitude !== null && $teacherRequest->longitude !== null)
+                                        <p>
+                                            <span class="font-semibold">Applicant GPS location:</span>
+                                            <a href="https://www.google.com/maps/search/?api=1&amp;query={{ rawurlencode($teacherRequest->latitude.','.$teacherRequest->longitude) }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-green-700 underline hover:text-green-900">View on map</a>
+                                        </p>
+                                    @endif
                                     @if ($teacherRequest->notes)
                                         <p><span class="font-semibold">Notes:</span> {{ $teacherRequest->notes }}</p>
                                     @endif
@@ -128,7 +142,7 @@
                                                 @csrf
                                                 @method('PATCH')
                                                 <label for="teacher-proposed-fee-{{ $teacherRequest->id }}" class="mb-1 block text-left text-xs font-semibold text-gray-700">Monthly fee counteroffer (optional)</label>
-                                                <input id="teacher-proposed-fee-{{ $teacherRequest->id }}" type="number" name="teacher_proposed_monthly_fee" min="0.01" step="0.01" value="{{ old('teacher_proposed_monthly_fee', $teacherRequest->teacher_proposed_monthly_fee) }}" class="mb-2 w-56 rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder="Leave blank to accept current fee">
+                                                <input id="teacher-proposed-fee-{{ $teacherRequest->id }}" type="number" name="teacher_proposed_monthly_fee" min="0.01" step="0.01" value="{{ old('teacher_proposed_monthly_fee', $teacherRequest->teacher_proposed_monthly_fee) }}" class="mb-2 w-56 rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder="Leave blank to accept request fee">
                                                 <button type="submit" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">
                                                     Accept
                                                 </button>

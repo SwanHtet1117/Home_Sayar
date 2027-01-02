@@ -23,6 +23,10 @@ class AdminTeacherRequestListTest extends TestCase
     {
         $admin = $this->createAdmin();
         $request = $this->createTeacherRequest('Mya Parent', 'math', 'onsite');
+        $request->update([
+            'latitude' => '16.8409000',
+            'longitude' => '96.1735000',
+        ]);
         $this->createTeacherRequest('Other Parent', 'english', 'online');
 
         $this->actingAs($admin)
@@ -33,6 +37,10 @@ class AdminTeacherRequestListTest extends TestCase
             ->assertSee('Grade 8')
             ->assertSee('Yangon')
             ->assertSee('Kamayut')
+            ->assertSee('Applicant GPS location')
+            ->assertSee('View on map')
+            ->assertSee('https://www.google.com/maps/search/?api=1&amp;query=16.8409000%2C96.1735000', false)
+            ->assertSee('Training fee estimate:')
             ->assertSee('Not selected')
             ->assertDontSee('Other Parent')
             ->assertSee(route('admin.teacher_requests.attachment', $request), false);
@@ -50,6 +58,7 @@ class AdminTeacherRequestListTest extends TestCase
         $request->update([
             'selected_teacher_profile_id' => $teacher->id,
             'teacher_response_status' => 'pending',
+            'teacher_quote_monthly_fee' => '175000.00',
         ]);
 
         $this->actingAs($admin)
@@ -57,7 +66,9 @@ class AdminTeacherRequestListTest extends TestCase
             ->assertOk()
             ->assertSee('Teacher selection')
             ->assertSee('Chosen Teacher')
-            ->assertSee('Awaiting teacher');
+            ->assertSee('Awaiting teacher')
+            ->assertSee('Selected teacher training fee:')
+            ->assertSee('175,000.00 MMK/month');
 
         $request->update(['teacher_response_status' => 'accepted']);
 
@@ -250,7 +261,7 @@ class AdminTeacherRequestListTest extends TestCase
             'email' => $user->email,
             'address' => 'Parent home address',
             'preferred_teacher' => 'Experienced teacher',
-            'budget' => '150000 MMK',
+
             'teaching_days' => 'Monday and Wednesday',
             'teaching_time' => '5 PM to 7 PM',
             'notes' => 'Please contact after 4 PM.',

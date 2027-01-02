@@ -775,6 +775,8 @@ Route::middleware(['web'])->group(function () {
             ->name('parent.teacher.rating.store');
         Route::get('/parent/teacher/acceptance/confirm', [TeacherRequestController::class, 'parentAcceptanceConfirm'])
             ->name('parent.teacher.acceptance.confirm');
+        Route::patch('/parent/teacher-requests/{teacherRequest}/fee-approval', [TeacherRequestController::class, 'approveAgreedFee'])
+            ->name('parent.teacher_requests.fee.approve');
         Route::get('/parent/attendance/tracking', function () { return view('parent.attendance_tracking'); })->name('parent.attendance.tracking');
         Route::get('/parent/student/performance', function () { return view('parent.student_performance'); })->name('parent.student.performance');
         Route::get('/parent/chat', function () { return view('chat.index'); })->name('parent.chat');

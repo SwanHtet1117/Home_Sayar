@@ -52,11 +52,7 @@ class TeacherRequestController extends Controller
     {
         $user = $request->user();
         abort_unless($teacherRequest->user_id === $user->id, 404);
-        abort_unless(
-            in_array($teacherRequest->teacher_response_status, ['pending', 'declined'], true),
-            403,
-            'Only pending or declined training requests can be edited.'
-        );
+        abort_unless($this->canEditRequest($teacherRequest), 403, 'This training request can no longer be edited.');
 
         $subjects = DB::table('subjects')
             ->join('subject_categories', 'subjects.category_id', '=', 'subject_categories.id')
@@ -86,11 +82,7 @@ class TeacherRequestController extends Controller
     {
         $user = $request->user();
         abort_unless($teacherRequest->user_id === $user->id, 404);
-        abort_unless(
-            in_array($teacherRequest->teacher_response_status, ['pending', 'declined'], true),
-            403,
-            'Only pending or declined training requests can be updated.'
-        );
+        abort_unless($this->canEditRequest($teacherRequest), 403, 'This training request can no longer be updated.');
 
         $validated = $request->validate([
             'subject' => ['required', 'string', Rule::exists('subjects', 'slug')],
@@ -108,9 +100,10 @@ class TeacherRequestController extends Controller
             'phone' => ['required', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['required', 'string', 'max:1000'],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'preferred_teacher' => ['nullable', 'string', 'max:255'],
             'requested_teacher_profile_id' => ['nullable', 'integer', 'exists:teacher_profiles,id'],
-            'budget' => ['nullable', 'string', 'max:255'],
             'hours_per_day' => ['required', 'numeric', 'gt:0', 'max:16', 'decimal:0,2'],
             'parent_proposed_monthly_fee' => ['nullable', 'numeric', 'gt:0', 'max:9999999999.99', 'decimal:0,2'],
             'teaching_days' => ['required', 'string', 'max:255'],
@@ -126,7 +119,40 @@ class TeacherRequestController extends Controller
         }
 
         $previousTeacher = $teacherRequest->selectedTeacher()->first();
-        abort_unless($previousTeacher instanceof TeacherProfile, 422, 'The previously selected teacher could not be found.');
+        if ($teacherRequest->status === 'pending' || ! $previousTeacher) {
+            $feeQuote = app(TrainingFeeResolver::class)->resolve($validated, $previousTeacher);
+            $agreedFee = $validated['parent_proposed_monthly_fee'] ?? $feeQuote['amount'] ?? null;
+            $feeSnapshot = $feeQuote['snapshot'] ?? [];
+            $feeSnapshot['parent_proposed_monthly_fee'] = $validated['parent_proposed_monthly_fee'] ?? null;
+            $feeSnapshot['agreed_monthly_fee'] = $agreedFee;
+
+            $teacherRequest->update([
+                ...$validated,
+                'email' => $validated['email'] ?? $user->email,
+                'budget' => null,
+                'selected_teacher_profile_id' => $previousTeacher?->getKey(),
+                'teacher_response_status' => $previousTeacher ? $teacherRequest->teacher_response_status : null,
+                'teacher_responded_at' => $previousTeacher ? $teacherRequest->teacher_responded_at : null,
+                'teacher_decline_comment' => $previousTeacher ? $teacherRequest->teacher_decline_comment : null,
+                'training_code' => null,
+                'teacher_quote_monthly_fee' => $feeQuote['amount'] ?? null,
+                'teacher_proposed_monthly_fee' => null,
+                'agreed_monthly_fee' => $agreedFee,
+                'fee_snapshot' => $feeSnapshot,
+                'fee_agreed_by' => null,
+                'fee_agreed_at' => $agreedFee === null ? null : now(),
+                'parent_fee_approved_at' => null,
+            ]);
+
+            User::query()
+                ->whereHas('userRole', fn ($query) => $query->where('role', 'admin'))
+                ->get()
+                ->each(fn (User $admin) => $admin->notify(new TeacherRequestSubmittedNotification($teacherRequest, true)));
+
+            return redirect()->route('parent.dashboard')
+                ->with('success', 'Training request updated.');
+        }
+
         $resubmittedAt = now();
 
         DB::transaction(function () use ($teacherRequest, $user, $previousTeacher, $validated, $resubmittedAt): void {
@@ -139,6 +165,7 @@ class TeacherRequestController extends Controller
             $teacherRequest->update([
                 ...$validated,
                 'email' => $validated['email'] ?? $user->email,
+                'budget' => null,
                 'selected_teacher_profile_id' => $previousTeacher->getKey(),
                 'teacher_response_status' => 'pending',
                 'teacher_responded_at' => null,
@@ -151,6 +178,7 @@ class TeacherRequestController extends Controller
                 'fee_snapshot' => $feeSnapshot,
                 'fee_agreed_by' => null,
                 'fee_agreed_at' => $agreedFee === null ? null : now(),
+                'parent_fee_approved_at' => null,
             ]);
         });
         $teacherRequest->refresh();
@@ -172,8 +200,9 @@ class TeacherRequestController extends Controller
                     'phone',
                     'email',
                     'address',
+                    'latitude',
+                    'longitude',
                     'preferred_teacher',
-                    'budget',
                     'hours_per_day',
                     'parent_proposed_monthly_fee',
                     'teacher_quote_monthly_fee',
@@ -209,6 +238,11 @@ class TeacherRequestController extends Controller
 
         return redirect()->route('parent.teacher_requests.matches', $teacherRequest)
             ->with('success', 'Training request updated and resubmitted to the selected teacher.');
+    }
+
+    private function canEditRequest(TeacherRequest $teacherRequest): bool
+    {
+        return $teacherRequest->status === 'pending';
     }
 
     public function matches(Request $request, TeacherRequest $teacherRequest): View|RedirectResponse
@@ -276,6 +310,56 @@ class TeacherRequestController extends Controller
         return view('parent.teacher_acceptance_confirmation', compact('teacherRequests'));
     }
 
+    public function approveAgreedFee(Request $request, TeacherRequest $teacherRequest): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->canAccessRoleFeature('parent'), 403, 'Only parent accounts can approve a training fee.');
+        abort_unless($teacherRequest->user_id === $user->id, 404);
+
+        $approvalResult = DB::transaction(function () use ($request, $teacherRequest, $user): string {
+            $lockedRequest = TeacherRequest::query()
+                ->whereKey($teacherRequest->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            abort_unless($lockedRequest->user_id === $user->id, 404);
+            abort_unless(
+                $lockedRequest->fee_agreed_by !== null && $lockedRequest->agreed_monthly_fee !== null,
+                403,
+                'There is no admin-set monthly fee to approve.'
+            );
+            abort_unless($lockedRequest->status !== 'rejected', 403, 'Rejected requests cannot have their fee approved.');
+
+            $submittedFee = $request->input('agreed_monthly_fee');
+            $currentFee = number_format((float) $lockedRequest->agreed_monthly_fee, 2, '.', '');
+            $submittedFee = is_numeric($submittedFee)
+                ? number_format((float) $submittedFee, 2, '.', '')
+                : null;
+            if ($submittedFee !== $currentFee) {
+                return 'changed';
+            }
+
+            if ($lockedRequest->parent_fee_approved_at !== null) {
+                return 'already_approved';
+            }
+
+            $lockedRequest->update(['parent_fee_approved_at' => now()]);
+
+            return 'approved';
+        });
+
+        if ($approvalResult === 'changed') {
+            return redirect()->route('parent.dashboard')
+                ->with('status', 'The monthly fee changed after you opened the page. Please review the current fee before approving it.');
+        }
+
+        return back()->with(
+            'success',
+            $approvalResult === 'already_approved'
+                ? 'You have already approved this monthly fee.'
+                : 'Monthly training fee approved.',
+        );
+    }
+
     public function chooseTeacher(Request $request, TeacherRequest $teacherRequest, TeacherProfile $teacher): RedirectResponse
     {
         $user = $request->user();
@@ -338,6 +422,7 @@ class TeacherRequestController extends Controller
                 'fee_snapshot' => $feeSnapshot,
                 'fee_agreed_by' => null,
                 'fee_agreed_at' => $agreedFee === null ? null : now(),
+                'parent_fee_approved_at' => null,
             ]);
 
             return $lockedRequest->fresh(['user']);
@@ -786,9 +871,10 @@ class TeacherRequestController extends Controller
             'phone' => ['required', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['required', 'string', 'max:1000'],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'preferred_teacher' => ['nullable', 'string', 'max:255'],
             'requested_teacher_profile_id' => ['nullable', 'integer', 'exists:teacher_profiles,id'],
-            'budget' => ['nullable', 'string', 'max:255'],
             'hours_per_day' => ['required', 'numeric', 'gt:0', 'max:16', 'decimal:0,2'],
             'parent_proposed_monthly_fee' => ['nullable', 'numeric', 'gt:0', 'max:9999999999.99', 'decimal:0,2'],
             'teaching_days' => ['required', 'string', 'max:255'],
@@ -832,9 +918,10 @@ class TeacherRequestController extends Controller
             'phone' => $validated['phone'],
             'email' => $validated['email'] ?? $user->email,
             'address' => $validated['address'],
+            'latitude' => $validated['latitude'] ?? null,
+            'longitude' => $validated['longitude'] ?? null,
             'preferred_teacher' => $validated['preferred_teacher'] ?? null,
             'selected_teacher_profile_id' => $requestedTeacherProfileId,
-            'budget' => $validated['budget'] ?? null,
             'hours_per_day' => $validated['hours_per_day'],
             'parent_proposed_monthly_fee' => $validated['parent_proposed_monthly_fee'] ?? null,
             'teacher_quote_monthly_fee' => $feeQuote['amount'] ?? null,

@@ -96,6 +96,8 @@ class TeacherRequestSelectionTest extends TestCase
         $teacherRequest->update([
             'selected_teacher_profile_id' => $teacher->id,
             'teacher_response_status' => 'pending',
+            'latitude' => '16.8409000',
+            'longitude' => '96.1735000',
         ]);
 
         $this->actingAs($teacherUser)
@@ -103,6 +105,9 @@ class TeacherRequestSelectionTest extends TestCase
             ->assertOk()
             ->assertSee('Selection Test Parent')
             ->assertSee('Selection Test Subject')
+            ->assertSee('Applicant GPS location')
+            ->assertSee('View on map')
+            ->assertSee('https://www.google.com/maps/search/?api=1&amp;query=16.8409000%2C96.1735000', false)
             ->assertSee('Accept')
             ->assertSee('Decline');
 
