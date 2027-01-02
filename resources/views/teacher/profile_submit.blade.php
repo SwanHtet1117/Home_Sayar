@@ -239,12 +239,19 @@
                         <label class="block text-sm font-semibold text-gray-700 mb-2">အဓိကသင်မည့် ဘာသာရပ်များ</label>
                         <p class="text-xs text-gray-500 mb-3">* သင်ကြားနိုင်သည့် ဘာသာရပ်များကို ရွေးပါ</p>
 
-                        <div class="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
-                            @foreach ($subjects as $subject)
-                                <label class="flex items-center p-2 rounded-lg hover:bg-green-50 cursor-pointer transition-colors">
-                                    <input type="checkbox" name="selectedSubjects[]" value="{{ $subject->id }}" {{ in_array((string) $subject->id, (array) old('selectedSubjects', []), true) ? 'checked' : '' }} class="h-4 w-4 rounded text-green-600 focus:ring-green-500 border-gray-300">
-                                    <span class="ml-2 text-sm text-gray-700">{{ $subject->name }}</span>
-                                </label>
+                        <div class="max-h-64 space-y-4 overflow-y-auto pr-2 custom-scrollbar">
+                            @foreach ($subjects->groupBy('category_name') as $category => $categorySubjects)
+                                <fieldset>
+                                    <legend class="mb-1 w-full border-b border-green-200 pb-1 text-sm font-semibold text-emerald-800">{{ $category }}</legend>
+                                    <div class="grid grid-cols-2 gap-2 md:grid-cols-3">
+                                        @foreach ($categorySubjects as $subject)
+                                            <label class="flex items-center rounded-lg p-2 hover:bg-green-50 cursor-pointer transition-colors">
+                                                <input type="checkbox" name="selectedSubjects[]" value="{{ $subject->id }}" {{ in_array((string) $subject->id, (array) old('selectedSubjects', []), true) ? 'checked' : '' }} class="h-4 w-4 rounded text-green-600 focus:ring-green-500 border-gray-300">
+                                                <span class="ml-2 text-sm text-gray-700">{{ $subject->name }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
                             @endforeach
                         </div>
                         @error('selectedSubjects') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror

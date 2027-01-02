@@ -203,12 +203,19 @@
 
                     <div class="bg-green-50 p-4">
                         <label class="block text-sm font-semibold text-gray-700 mb-2">အဓိကသင်မည့် ဘာသာရပ်များ</label>
-                        <div class="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-2">
-                            @foreach ($subjects as $subject)
-                                <label class="flex items-center p-2 rounded-lg hover:bg-green-50 cursor-pointer">
-                                    <input type="checkbox" name="selectedSubjects[]" value="{{ $subject->id }}" @checked(in_array((string) $subject->id, (array) old('selectedSubjects', $profile?->preferred_subject_ids ?? []), true)) class="h-4 w-4 rounded text-green-600">
-                                    <span class="ml-2 text-sm text-gray-700">{{ $subject->name }}</span>
-                                </label>
+                        <div class="max-h-64 space-y-4 overflow-y-auto pr-2">
+                            @foreach ($subjects->groupBy('category_name') as $category => $categorySubjects)
+                                <fieldset>
+                                    <legend class="mb-1 w-full border-b border-green-200 pb-1 text-sm font-semibold text-emerald-800">{{ $category }}</legend>
+                                    <div class="grid grid-cols-2 gap-2 md:grid-cols-3">
+                                        @foreach ($categorySubjects as $subject)
+                                            <label class="flex items-center rounded-lg p-2 hover:bg-green-50 cursor-pointer">
+                                                <input type="checkbox" name="selectedSubjects[]" value="{{ $subject->id }}" @checked(in_array((string) $subject->id, (array) old('selectedSubjects', $profile?->preferred_subject_ids ?? []), true)) class="h-4 w-4 rounded text-green-600">
+                                                <span class="ml-2 text-sm text-gray-700">{{ $subject->name }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
                             @endforeach
                         </div>
                         <div class="mt-4">

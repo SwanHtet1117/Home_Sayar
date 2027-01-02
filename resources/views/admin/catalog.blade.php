@@ -44,7 +44,7 @@
 
             <section id="addSection" role="tabpanel" aria-labelledby="showAddBtn" class="{{ request('section') === 'manage' ? 'hidden ' : '' }}overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
                 <div class="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-4">
-                    <h2 class="text-xl font-bold text-white">Add courses and classes</h2>
+                    <h2 class="text-xl font-bold text-white">Add Courses and Classes</h2>
                 </div>
                 <div class="grid divide-y divide-gray-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
                     <div class="p-6">
@@ -70,7 +70,7 @@
                     </div>
 
                     <div class="p-6">
-                        <h3 class="mb-4 text-lg font-semibold text-gray-800">Add a class</h3>
+                        <h3 class="mb-4 text-lg font-semibold text-gray-800">Add a Class</h3>
                         <form method="POST" action="{{ route('admin.catalog.classes.store') }}" class="space-y-4">
                             @csrf
                             <label class="block text-sm font-medium text-gray-600">Class name
@@ -98,13 +98,17 @@
 
             <section id="manageSection" role="tabpanel" aria-labelledby="showManageBtn" class="{{ request('section') === 'manage' ? '' : 'hidden ' }}overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
                 <div class="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-4">
-                    <h2 class="text-xl font-bold text-white">Manage courses and classes</h2>
+                    <h2 class="text-xl font-bold text-white">Manage Courses and Classes</h2>
                 </div>
                 <div class="space-y-6 p-6">
                     <div class="overflow-hidden rounded-xl border border-gray-200">
-                        <div class="flex items-center justify-between bg-gradient-to-r from-gray-50 to-gray-100 px-5 py-3">
-                            <h3 class="font-semibold text-gray-800">Courses</h3>
-                            <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-green-700">{{ $subjects->count() }} total</span>
+                        <div class="flex flex-col gap-3 bg-gradient-to-r from-gray-50 to-gray-100 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex items-center justify-between gap-3">
+                                <h3 class="font-semibold text-gray-800">Courses</h3>
+                                <span data-catalog-count="courses" class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-green-700">{{ $subjects->count() }} total</span>
+                            </div>
+                            <label class="sr-only" for="courseFilter">Filter courses</label>
+                            <input id="courseFilter" type="search" placeholder="Filter by name, category, or key..." class="w-full rounded-lg border border-green-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 sm:max-w-sm">
                         </div>
                         <div class="overflow-x-auto">
                             <table class="min-w-full divide-y divide-gray-200">
@@ -118,7 +122,7 @@
                                 </thead>
                                 <tbody class="divide-y divide-gray-200 bg-white">
                                     @forelse ($subjects as $subject)
-                                        <tr class="transition-colors hover:bg-green-50">
+                                        <tr data-catalog-filter-row="courses" class="transition-colors hover:bg-green-50">
                                             <td class="px-4 py-3">
                                                 <form id="update-course-{{ $subject->id }}" method="POST" action="{{ route('admin.catalog.subjects.update', $subject) }}">
                                                     @csrf
@@ -142,10 +146,10 @@
                                                     <button type="button" data-catalog-edit-button="course-{{ $subject->id }}" aria-label="Edit course {{ $subject->name }}" class="whitespace-nowrap rounded-lg border border-green-300 px-3 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50">Edit</button>
                                                     <button type="submit" form="update-course-{{ $subject->id }}" data-catalog-save-button="course-{{ $subject->id }}" hidden class="whitespace-nowrap rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-700">Save</button>
                                                     <button type="button" data-catalog-cancel-button="course-{{ $subject->id }}" hidden class="whitespace-nowrap rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">Cancel</button>
-                                                    <form method="POST" action="{{ route('admin.catalog.subjects.delete', $subject) }}" onsubmit="return confirm('Delete this course and remove it from any teacher profiles that list it?');">
+                                                    <form method="POST" action="{{ route('admin.catalog.subjects.delete', $subject) }}" data-delete-type="course" data-delete-name="{{ $subject->name }}">
                                                         @csrf
                                                         @method('DELETE')
-                                                        <button class="whitespace-nowrap rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700">Delete</button>
+                                                        <button type="submit" class="whitespace-nowrap rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700">Delete</button>
                                                     </form>
                                                 </div>
                                             </td>
@@ -153,15 +157,20 @@
                                     @empty
                                         <tr><td colspan="4" class="px-6 py-8 text-center text-sm text-gray-500">No courses have been added.</td></tr>
                                     @endforelse
+                                    <tr data-catalog-no-results="courses" hidden><td colspan="4" class="px-6 py-8 text-center text-sm text-gray-500">No courses match your filter.</td></tr>
                                 </tbody>
                             </table>
                         </div>
                     </div>
 
                     <div class="overflow-hidden rounded-xl border border-gray-200">
-                        <div class="flex items-center justify-between bg-gradient-to-r from-gray-50 to-gray-100 px-5 py-3">
-                            <h3 class="font-semibold text-gray-800">Classes</h3>
-                            <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-green-700">{{ $classes->count() }} total</span>
+                        <div class="flex flex-col gap-3 bg-gradient-to-r from-gray-50 to-gray-100 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex items-center justify-between gap-3">
+                                <h3 class="font-semibold text-gray-800">Classes</h3>
+                                <span data-catalog-count="classes" class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-green-700">{{ $classes->count() }} total</span>
+                            </div>
+                            <label class="sr-only" for="classFilter">Filter classes</label>
+                            <input id="classFilter" type="search" placeholder="Filter by name, group, or key..." class="w-full rounded-lg border border-green-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 sm:max-w-sm">
                         </div>
                         <div class="overflow-x-auto">
                             <table class="min-w-full divide-y divide-gray-200">
@@ -176,7 +185,7 @@
                                 </thead>
                                 <tbody class="divide-y divide-gray-200 bg-white">
                                     @forelse ($classes as $schoolClass)
-                                        <tr class="transition-colors hover:bg-green-50">
+                                        <tr data-catalog-filter-row="classes" class="transition-colors hover:bg-green-50">
                                             <td class="px-4 py-3">
                                                 <form id="update-class-{{ $schoolClass->id }}" method="POST" action="{{ route('admin.catalog.classes.update', $schoolClass) }}">
                                                     @csrf
@@ -203,10 +212,10 @@
                                                     <button type="button" data-catalog-edit-button="class-{{ $schoolClass->id }}" aria-label="Edit class {{ $schoolClass->name }}" class="whitespace-nowrap rounded-lg border border-green-300 px-3 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50">Edit</button>
                                                     <button type="submit" form="update-class-{{ $schoolClass->id }}" data-catalog-save-button="class-{{ $schoolClass->id }}" hidden class="whitespace-nowrap rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-700">Save</button>
                                                     <button type="button" data-catalog-cancel-button="class-{{ $schoolClass->id }}" hidden class="whitespace-nowrap rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">Cancel</button>
-                                                    <form method="POST" action="{{ route('admin.catalog.classes.delete', $schoolClass) }}" onsubmit="return confirm('Delete this class?');">
+                                                    <form method="POST" action="{{ route('admin.catalog.classes.delete', $schoolClass) }}" data-delete-type="class" data-delete-name="{{ $schoolClass->name }}">
                                                         @csrf
                                                         @method('DELETE')
-                                                        <button class="whitespace-nowrap rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700">Delete</button>
+                                                        <button type="submit" class="whitespace-nowrap rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700">Delete</button>
                                                     </form>
                                                 </div>
                                             </td>
@@ -214,6 +223,7 @@
                                     @empty
                                         <tr><td colspan="5" class="px-6 py-8 text-center text-sm text-gray-500">No classes have been added.</td></tr>
                                     @endforelse
+                                    <tr data-catalog-no-results="classes" hidden><td colspan="5" class="px-6 py-8 text-center text-sm text-gray-500">No classes match your filter.</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -222,6 +232,26 @@
             </section>
         </div>
     </main>
+    <!-- Delete confirmation modal -->
+    <div id="deleteConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 px-4" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle" aria-describedby="deleteConfirmMessage">
+        <div class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
+            <div class="mb-5 flex items-start">
+                <div class="mr-4 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600" aria-hidden="true">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 4h.01M10.29 3.86 1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h2 id="deleteConfirmTitle" class="text-lg font-bold text-gray-900">Confirm deletion</h2>
+                    <p id="deleteConfirmMessage" class="mt-2 text-sm text-gray-600"></p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button id="cancelDeleteButton" type="button" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500">Cancel</button>
+                <button id="confirmDeleteButton" type="button" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">Delete</button>
+            </div>
+        </div>
+    </div>
     @include('partials.footer')
     <script>
         const addSection = document.getElementById('addSection');
@@ -259,6 +289,89 @@
 
         showAddBtn.addEventListener('click', () => selectCatalogSection('add'));
         showManageBtn.addEventListener('click', () => selectCatalogSection('manage'));
+
+        function filterCatalogRows(inputId, collection) {
+            const filterInput = document.getElementById(inputId);
+            const rows = Array.from(document.querySelectorAll(`[data-catalog-filter-row="${collection}"]`));
+            const noResultsRow = document.querySelector(`[data-catalog-no-results="${collection}"]`);
+            const countBadge = document.querySelector(`[data-catalog-count="${collection}"]`);
+
+            filterInput.addEventListener('input', () => {
+                const query = filterInput.value.trim().toLowerCase();
+                let visibleCount = 0;
+
+                rows.forEach((row) => {
+                    const fieldValues = Array.from(row.querySelectorAll('td:not(:last-child) input, td:not(:last-child) select'))
+                        .map((field) => field instanceof HTMLSelectElement
+                            ? field.selectedOptions[0]?.textContent || ''
+                            : field.value)
+                        .join(' ')
+                        .toLowerCase();
+                    const matches = fieldValues.includes(query);
+
+                    row.hidden = !matches;
+                    if (matches) {
+                        visibleCount += 1;
+                    }
+                });
+
+                noResultsRow.hidden = visibleCount > 0 || rows.length === 0;
+                countBadge.textContent = query ? `${visibleCount} matching` : `${rows.length} total`;
+            });
+        }
+
+        filterCatalogRows('courseFilter', 'courses');
+        filterCatalogRows('classFilter', 'classes');
+
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const cancelDeleteButton = document.getElementById('cancelDeleteButton');
+        const confirmDeleteButton = document.getElementById('confirmDeleteButton');
+        let pendingDeleteForm = null;
+        let deleteTrigger = null;
+
+        function closeDeleteConfirmModal() {
+            deleteConfirmModal.classList.add('hidden');
+            deleteConfirmModal.classList.remove('flex');
+            pendingDeleteForm = null;
+            if (deleteTrigger) {
+                deleteTrigger.focus();
+                deleteTrigger = null;
+            }
+        }
+
+        document.querySelectorAll('form[data-delete-type][data-delete-name]').forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                pendingDeleteForm = form;
+                deleteTrigger = form.querySelector('button[type="submit"]');
+                const itemName = `"${form.dataset.deleteName}"`;
+                deleteConfirmMessage.textContent = form.dataset.deleteType === 'course'
+                    ? `Delete course ${itemName} and remove it from any teacher profiles that list it?`
+                    : `Delete class ${itemName}?`;
+                deleteConfirmModal.classList.remove('hidden');
+                deleteConfirmModal.classList.add('flex');
+                cancelDeleteButton.focus();
+            });
+        });
+
+        cancelDeleteButton.addEventListener('click', closeDeleteConfirmModal);
+        confirmDeleteButton.addEventListener('click', () => {
+            const form = pendingDeleteForm;
+            if (form) {
+                form.submit();
+            }
+        });
+        deleteConfirmModal.addEventListener('click', (event) => {
+            if (event.target === deleteConfirmModal) {
+                closeDeleteConfirmModal();
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !deleteConfirmModal.classList.contains('hidden')) {
+                closeDeleteConfirmModal();
+            }
+        });
 
         document.querySelectorAll('[data-catalog-edit-button]').forEach((editButton) => {
             const rowId = editButton.dataset.catalogEditButton;

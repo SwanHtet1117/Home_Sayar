@@ -78,17 +78,17 @@
             <h2 class="border-b border-gray-100 px-6 py-4 text-lg font-semibold text-gray-900">My fee rules</h2>
             <div class="divide-y divide-gray-100">
                 @forelse ($rates as $rate)
-                    <div class="flex flex-wrap items-center gap-3 p-4">
+                    <div class="flex flex-wrap items-center gap-3 p-4 transition duration-200 hover:bg-green-50">
                         <p class="min-w-64 flex-1 text-sm text-gray-700">
                             <span class="font-semibold text-gray-900">{{ $rate->subject->name }} · {{ $rate->schoolClass->name }}</span><br>
                             {{ ucfirst($rate->teaching_mode) }} · {{ number_format((float) $rate->hours_per_day, 2) }} hr/day · {{ $rate->days_per_week ?? '—' }} days/week · {{ $rate->student_count }} {{ Str::plural('student', $rate->student_count) }}
                         </p>
                         <span class="font-semibold text-gray-900">{{ number_format((float) $rate->monthly_fee, 2) }} MMK/month</span>
                         <a href="{{ route('teacher.training-fees.edit', $rate) }}" class="rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-700">Edit</a>
-                        <form method="POST" action="{{ route('teacher.training-fees.delete', $rate) }}" onsubmit="return confirm('Remove this fee rule?');">
+                        <form method="POST" action="{{ route('teacher.training-fees.delete', $rate) }}" data-delete-name="{{ $rate->subject->name }} · {{ $rate->schoolClass->name }}">
                             @csrf
                             @method('DELETE')
-                            <button class="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700">Remove</button>
+                            <button type="submit" class="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700">Remove</button>
                         </form>
                     </div>
                 @empty
@@ -97,6 +97,72 @@
             </div>
         </section>
     </main>
+    <div id="deleteConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 px-4" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle" aria-describedby="deleteConfirmMessage">
+        <div class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
+            <div class="mb-5 flex items-start">
+                <div class="mr-4 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600" aria-hidden="true">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 4h.01M10.29 3.86 1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h2 id="deleteConfirmTitle" class="text-lg font-bold text-gray-900">Confirm removal</h2>
+                    <p id="deleteConfirmMessage" class="mt-2 text-sm text-gray-600"></p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button id="cancelDeleteButton" type="button" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500">Cancel</button>
+                <button id="confirmDeleteButton" type="button" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">Remove</button>
+            </div>
+        </div>
+    </div>
     @include('partials.footer')
+    <script>
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const cancelDeleteButton = document.getElementById('cancelDeleteButton');
+        const confirmDeleteButton = document.getElementById('confirmDeleteButton');
+        let pendingDeleteForm = null;
+        let deleteTrigger = null;
+
+        function closeDeleteConfirmModal() {
+            deleteConfirmModal.classList.add('hidden');
+            deleteConfirmModal.classList.remove('flex');
+            pendingDeleteForm = null;
+            if (deleteTrigger) {
+                deleteTrigger.focus();
+                deleteTrigger = null;
+            }
+        }
+
+        document.querySelectorAll('form[data-delete-name]').forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                pendingDeleteForm = form;
+                deleteTrigger = form.querySelector('button[type="submit"]');
+                deleteConfirmMessage.textContent = `Remove the training fee for "${form.dataset.deleteName}"?`;
+                deleteConfirmModal.classList.remove('hidden');
+                deleteConfirmModal.classList.add('flex');
+                cancelDeleteButton.focus();
+            });
+        });
+
+        cancelDeleteButton.addEventListener('click', closeDeleteConfirmModal);
+        confirmDeleteButton.addEventListener('click', () => {
+            if (pendingDeleteForm) {
+                pendingDeleteForm.submit();
+            }
+        });
+        deleteConfirmModal.addEventListener('click', (event) => {
+            if (event.target === deleteConfirmModal) {
+                closeDeleteConfirmModal();
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !deleteConfirmModal.classList.contains('hidden')) {
+                closeDeleteConfirmModal();
+            }
+        });
+    </script>
 </body>
 </html>

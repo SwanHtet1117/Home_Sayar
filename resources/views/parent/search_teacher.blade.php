@@ -163,38 +163,45 @@
                                             {{ collect($teacher->teaching_modes)->map(fn ($mode) => $mode === 'onsite' ? 'အိမ်တိုင်ရာရောက်' : 'Online')->join(' နှင့် ') }}
                                         @endif
                                     </p>
-                                    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                                    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 transition duration-200 hover:border-emerald-300 hover:shadow-sm">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <h3 class="text-sm font-bold text-emerald-900">Monthly training fees</h3>
-                                            <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800">Negotiable by request</span>
+                                            <div class="flex items-center gap-2">
+                                                <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800">Negotiable by request</span>
+                                                <button type="button" data-fee-toggle aria-controls="monthly-fees-{{ $teacher->id }}" aria-expanded="false" aria-label="Show monthly training fees" class="rounded-lg border border-emerald-200 bg-green-100 hover:bg-green-200 px-3 py-1 text-xs font-semibold text-emerald-800 transition focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                                    <span data-fee-toggle-label>Show fees</span>
+                                                </button>
+                                            </div>
                                         </div>
-                                        @if ($teacher->display_training_fee_rates->isNotEmpty())
-                                            <ul class="mt-3 space-y-2">
-                                                @foreach ($teacher->display_training_fee_rates as $feeRate)
-                                                    <li class="rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm text-gray-700">
-                                                        <p class="font-semibold text-gray-900">{{ $feeRate->subject->name }} · {{ $feeRate->schoolClass->name }}</p>
-                                                        <p class="mt-0.5 text-xs text-gray-600">
-                                                            {{ $feeRate->teaching_mode ? ucfirst($feeRate->teaching_mode) : 'All modes' }} ·
-                                                            {{ number_format((float) $feeRate->hours_per_day, 2) }} hr/day ·
-                                                            {{ $feeRate->student_count }} {{ Str::plural('student', $feeRate->student_count) }}
-                                                        </p>
-                                                        <p class="mt-1 font-semibold text-emerald-800">
-                                                            {{ number_format((float) $feeRate->monthly_fee, 2) }} MMK/month
-                                                            <span class="ml-1 text-xs font-medium text-gray-500">
-                                                                · {{ match ($feeRate->rate_type) {
-                                                                    'admin_override' => 'Admin-set teacher rate',
-                                                                    'default' => $feeRate->teacher_level ? 'Admin default · '.$feeRate->teacher_level->name : 'Admin default',
-                                                                    default => 'Teacher rate',
-                                                                } }}
-                                                            </span>
-                                                        </p>
-                                                    </li>
-                                                @endforeach
-                                            </ul>
-                                        @else
-                                            <p class="mt-2 text-sm text-gray-700">The monthly amount is negotiated for each request based on subject, class, teaching mode, hours, and student count.</p>
-                                        @endif
-                                        <p class="mt-2 text-xs text-gray-600">The admin can help negotiate and confirm the final fee after you submit a request.</p>
+                                        <div id="monthly-fees-{{ $teacher->id }}" class="hidden">
+                                            @if ($teacher->display_training_fee_rates->isNotEmpty())
+                                                <ul class="mt-3 space-y-2">
+                                                    @foreach ($teacher->display_training_fee_rates as $feeRate)
+                                                        <li class="rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm text-gray-700 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-green-50 hover:shadow-md">
+                                                            <p class="font-semibold text-gray-900">{{ $feeRate->subject->name }} · {{ $feeRate->schoolClass->name }}</p>
+                                                            <p class="mt-0.5 text-xs text-gray-600">
+                                                                {{ $feeRate->teaching_mode ? ucfirst($feeRate->teaching_mode) : 'All modes' }} ·
+                                                                {{ number_format((float) $feeRate->hours_per_day, 2) }} hr/day ·
+                                                                {{ $feeRate->student_count }} {{ Str::plural('student', $feeRate->student_count) }}
+                                                            </p>
+                                                            <p class="mt-1 font-semibold text-emerald-800">
+                                                                {{ number_format((float) $feeRate->monthly_fee, 2) }} MMK/month
+                                                                <span class="ml-1 text-xs font-medium text-gray-500">
+                                                                    · {{ match ($feeRate->rate_type) {
+                                                                        'admin_override' => 'Admin-set teacher rate',
+                                                                        'default' => $feeRate->teacher_level ? 'Admin default · '.$feeRate->teacher_level->name : 'Admin default',
+                                                                        default => 'Teacher rate',
+                                                                    } }}
+                                                                </span>
+                                                            </p>
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+                                            @else
+                                                <p class="mt-2 text-sm text-gray-700">The monthly amount is negotiated for each request based on subject, class, teaching mode, hours, and student count.</p>
+                                            @endif
+                                            <p class="mt-2 text-xs text-gray-600">The admin can help negotiate and confirm the final fee after you submit a request.</p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -241,6 +248,18 @@
 
             citySelect.addEventListener('change', filterTownships);
             filterTownships();
+
+            document.querySelectorAll('[data-fee-toggle]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    const content = document.getElementById(button.getAttribute('aria-controls'));
+                    const isExpanded = button.getAttribute('aria-expanded') === 'true';
+
+                    button.setAttribute('aria-expanded', String(!isExpanded));
+                    button.setAttribute('aria-label', isExpanded ? 'Show monthly training fees' : 'Minimize monthly training fees');
+                    button.querySelector('[data-fee-toggle-label]').textContent = isExpanded ? 'Show fees' : 'Minimize';
+                    content.classList.toggle('hidden', isExpanded);
+                });
+            });
         });
     </script>
 </body>

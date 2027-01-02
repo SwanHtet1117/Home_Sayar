@@ -129,15 +129,15 @@
                                 <p class="text-xs text-gray-500">My Profile</p>
                             </div>
                         </a>
-                        <a href="/teacher/profile/edit" class="group flex items-center rounded-xl border border-transparent bg-blue-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
+                        <a href="{{ route('teacher.training-fees.index') }}" class="group flex items-center rounded-xl border border-transparent bg-blue-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
                             <div class="h-10 w-10 rounded-full bg-blue-500 flex items-center justify-center mr-3">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
                             </div>
                             <div>
-                                <p class="text-sm font-semibold text-gray-800">ပရိုဖိုင်း ပြင်ဆင်</p>
-                                <p class="text-xs text-gray-500">Edit Profile</p>
+                                <p class="text-sm font-semibold text-gray-800">သင်တန်းကြေး စီမံရန်</p>
+                                <p class="text-xs text-gray-500">Manage Training Fee</p>
                             </div>
                         </a>
                         <a href="/teacher/parent/requests" class="group flex items-center rounded-xl border border-transparent bg-purple-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-purple-200 hover:bg-purple-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2">

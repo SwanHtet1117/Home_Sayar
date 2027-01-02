@@ -61,7 +61,16 @@ class AdminTeacherController extends Controller
     {
         $this->ensureAdmin();
 
-        $profile->load(['user', 'city', 'township', 'membershipPayments.user', 'membershipPayments.reviewer']);
+        $profile->load([
+            'user',
+            'city',
+            'township',
+            'membershipPayments.user',
+            'membershipPayments.reviewer',
+            'trainingFeeRates.subject',
+            'trainingFeeRates.schoolClass',
+            'trainingFeeRates.teacherLevel',
+        ]);
         $profile->loadAvg('ratings', 'rating');
         $profile->loadCount(['ratings']);
         $subjects = DB::table('subjects')
